@@ -1,0 +1,49 @@
+{% extends "inventory/base.html" %}
+{% comment %}
+======================================================================
+   job_detail.html - One job and all inventory activity charged to it. Card 22
+   ======================================================================
+{% endcomment %}
+{% block title %}{{ job }}{% endblock %}
+{% block content %}
+<h1>{{ job }}</h1>
+
+<table class="details">
+  <tr><th>Status</th><td>{{ job.get_status_display }}</td>
+      <th>Site</th><td>{{ job.site_location|default:"-" }}</td></tr>
+  <tr><th>Contact</th><td>{{ job.contact_name|default:"-" }}</td>
+      <th>Phone / email</th><td>{{ job.contact_info|default:"-" }}</td></tr>
+  <tr><th>Description</th><td colspan="3">{{ job.description|linebreaksbr }}</td></tr>
+  <tr><th>Notes</th><td colspan="3">{{ job.notes|linebreaksbr }}</td></tr>
+</table>
+
+<p class="actions">
+  <a href="{% url 'job_edit' job.pk %}">Edit job</a>
+  {% if not job.is_closed %}
+    {# Closing changes data, so it is a POST form with a confirmation prompt. #}
+    <form method="post" action="{% url 'job_close' job.pk %}" class="inline"
+          onsubmit="return confirm('Close job {{ job.job_id }}?');">
+      {% csrf_token %}
+      <button type="submit">Close job</button>
+    </form>
+  {% endif %}
+</p>
+
+<h2>Inventory activity for this job</h2>
+<table>
+  <tr><th>When</th><th>Action</th><th>Item</th><th class="num">Qty</th><th>From</th><th>To</th><th>Notes</th></tr>
+  {% for t in history %}
+  <tr>
+    <td>{{ t.timestamp|date:"Y-m-d H:i" }}</td>
+    <td>{{ t.get_action_display }}</td>
+    <td><a href="{% url 'item_detail' t.item.pk %}">{{ t.item }}</a></td>
+    <td class="num">{{ t.quantity|floatformat:"-2" }}</td>
+    <td>{{ t.from_location }}</td>
+    <td>{{ t.to_location }}</td>
+    <td>{{ t.notes }}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="7">No inventory activity for this job yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

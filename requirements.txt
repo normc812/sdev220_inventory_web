@@ -1,0 +1,3 @@
+# Packages this project needs.  Card 01
+# Install with:  python -m pip install -r requirements.txt
+Django>=5.2,<7.0

@@ -1,0 +1,42 @@
+{% load static %}
+{% comment %}
+======================================================================
+   base.html - Shared page layout.   Card 16
+   Every other page "extends" this one and fills in {% block content %}.
+   The navigation bar replaces the Tkinter tabs.
+   ======================================================================
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Consulting Inventory{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'inventory/style.css' %}">
+</head>
+<body>
+  <nav>
+    <span class="brand">Consulting Inventory</span>
+    {% if user.is_authenticated %}
+      <a href="{% url 'item_list' %}">Inventory</a>
+      <a href="{% url 'job_list' %}">Client Jobs</a>
+      <a href="{% url 'history' %}">History</a>
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+      {# Logging out must be a POST form (a plain link no longer works). #}
+      <form method="post" action="{% url 'logout' %}" class="logout">
+        {% csrf_token %}
+        <button type="submit">Log out {{ user.username }}</button>
+      </form>
+    {% endif %}
+  </nav>
+
+  <main>
+    {# One-time messages such as "Added P-001" from messages.success(). #}
+    {% for message in messages %}
+      <p class="msg {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

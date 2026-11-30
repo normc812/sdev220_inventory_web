@@ -1,0 +1,35 @@
+{% extends "inventory/base.html" %}
+{% comment %}
+======================================================================
+   job_list.html - Client Jobs tab.   Card 22
+   ======================================================================
+{% endcomment %}
+{% block content %}
+<h1>Client Jobs</h1>
+
+<form method="get" class="filters">
+  <select name="status">
+    <option value="">All statuses</option>
+    {% for value, label in statuses %}
+      <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+  <a href="{% url 'job_add' %}" class="button right">+ Add job</a>
+</form>
+
+<table>
+  <tr><th>Job ID</th><th>Client</th><th>Description</th><th>Site</th><th>Status</th></tr>
+  {% for job in jobs %}
+  <tr class="{% if job.is_closed %}muted{% endif %}">
+    <td><a href="{% url 'job_detail' job.pk %}">{{ job.job_id }}</a></td>
+    <td>{{ job.client_name }}</td>
+    <td>{{ job.description|truncatechars:60 }}</td>
+    <td>{{ job.site_location }}</td>
+    <td>{{ job.get_status_display }}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="5">No jobs found.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

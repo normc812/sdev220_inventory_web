@@ -1,0 +1,50 @@
+{% extends "inventory/base.html" %}
+{% comment %}
+======================================================================
+   item_detail.html - One item, its action buttons, and its history.  Card 20
+   ======================================================================
+{% endcomment %}
+{% block title %}{{ item }}{% endblock %}
+{% block content %}
+<h1>{{ item }}</h1>
+
+<table class="details">
+  <tr><th>Category</th><td>{{ item.get_category_display }}</td>
+      <th>Status</th><td>{{ item.get_status_display }}</td></tr>
+  <tr><th>Quantity</th><td>{{ item.quantity|floatformat:"-2" }} {{ item.unit }}</td>
+      <th>Location</th><td>{{ item.location|default:"(none)" }}</td></tr>
+  <tr><th>Serial no.</th><td>{{ item.serial_number|default:"-" }}</td>
+      <th>Reorder at</th><td>{{ item.reorder_point|floatformat:"-2" }}</td></tr>
+  <tr><th>Notes</th><td colspan="3">{{ item.notes|linebreaksbr }}</td></tr>
+</table>
+
+{% if item.is_low_stock %}
+  <p class="msg warning">Stock is at or below the reorder point.</p>
+{% endif %}
+
+<p class="actions">
+  <a class="button" href="{% url 'item_action' item.pk 'receive' %}">Receive</a>
+  <a class="button" href="{% url 'item_action' item.pk 'use' %}">Use</a>
+  <a class="button" href="{% url 'item_action' item.pk 'move' %}">Move</a>
+  <a class="button" href="{% url 'item_action' item.pk 'adjust' %}">Adjust count</a>
+  <a href="{% url 'item_edit' item.pk %}">Edit details</a>
+</p>
+
+<h2>History</h2>
+<table>
+  <tr><th>When</th><th>Action</th><th class="num">Qty</th><th>From</th><th>To</th><th>Job</th><th>Notes</th></tr>
+  {% for t in history %}
+  <tr>
+    <td>{{ t.timestamp|date:"Y-m-d H:i" }}</td>
+    <td>{{ t.get_action_display }}</td>
+    <td class="num">{{ t.quantity|floatformat:"-2" }}</td>
+    <td>{{ t.from_location }}</td>
+    <td>{{ t.to_location }}</td>
+    <td>{% if t.job %}<a href="{% url 'job_detail' t.job.pk %}">{{ t.job.job_id }}</a>{% endif %}</td>
+    <td>{{ t.notes }}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="7">No transactions yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "inventory/base.html" %}
+{% comment %}
+======================================================================
+   form.html - ONE template for every form page.   Cards 19, 21, 22
+   Used by: Add item, Edit item, Receive, Use, Move, Adjust, Add/Edit job.
+   ======================================================================
+{% endcomment %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+
+{% if item %}
+  {# On stock-action pages, show what is on hand right now. #}
+  <p class="current">On hand: <strong>{{ item.quantity|floatformat:"-2" }} {{ item.unit }}</strong>
+     at {{ item.location|default:"(no location)" }}</p>
+{% endif %}
+
+<form method="post" class="form">
+  {# csrf_token is required on every POST form; it blocks forged submissions. #}
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save</button>
+  <a href="{{ cancel_url|default:'javascript:history.back()' }}">Cancel</a>
+</form>
+{% endblock %}

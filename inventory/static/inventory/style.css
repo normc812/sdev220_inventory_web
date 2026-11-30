@@ -1,0 +1,46 @@
+/* ======================================================================
+   style.css - Simple, printable styling.   Card 16
+   ====================================================================== */
+
+body       { font-family: "Segoe UI", Arial, sans-serif; margin: 0; color: #1a1a1a; background: #fff; }
+nav        { background: #1f4e79; color: #fff; padding: 10px 16px; display: flex;
+             gap: 18px; align-items: center; flex-wrap: wrap; }
+nav a      { color: #fff; text-decoration: none; }
+nav a:hover{ text-decoration: underline; }
+nav .brand { font-weight: bold; margin-right: 8px; }
+nav .logout{ margin-left: auto; }
+main       { padding: 16px 20px; max-width: 1150px; }
+h1         { color: #1f4e79; margin-top: 4px; }
+
+/* Tables */
+table      { border-collapse: collapse; width: 100%; margin: 10px 0 18px; }
+th, td     { border: 1px solid #ccd3dc; padding: 6px 8px; text-align: left; font-size: 14px; vertical-align: top; }
+th         { background: #f2f4f7; }
+td.num, th.num { text-align: right; }
+tr.low td  { background: #fff4e5; }          /* low-stock rows */
+tr.muted td{ color: #777; }                  /* closed jobs */
+table.details th { width: 14%; }
+
+/* Buttons and forms */
+.button, button { background: #1f4e79; color: #fff; border: 0; padding: 6px 12px;
+                  border-radius: 4px; text-decoration: none; cursor: pointer; font-size: 14px; }
+.button:hover, button:hover { background: #163a5b; }
+.filters   { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.filters .right { margin-left: auto; }
+.form p    { margin: 10px 0; }
+.form label{ display: block; font-weight: 600; margin-bottom: 3px; }
+.form input, .form select, .form textarea { width: 100%; max-width: 420px; padding: 6px; font-size: 14px; }
+.helptext  { display: block; color: #666; font-size: 12px; }
+.errorlist { color: #a40000; margin: 4px 0; padding-left: 18px; }
+form.inline{ display: inline; }
+.actions   { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+/* Messages and summary */
+.msg       { padding: 8px 12px; border-radius: 4px; background: #e8f3ea; }
+.msg.error { background: #fbeaea; color: #a40000; }
+.msg.warning { background: #fff4e5; }
+.summary   { display: flex; gap: 22px; margin: 6px 0 10px; flex-wrap: wrap; }
+.summary a { color: inherit; }
+.current, .note { color: #444; }
+
+@media print { nav, .filters, .actions, button { display: none; } }

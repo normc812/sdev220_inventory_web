@@ -1,0 +1,8 @@
+# Files Git should never upload.  Card 04
+.venv/
+__pycache__/
+*.pyc
+db.sqlite3
+staticfiles/
+data/
+backups/

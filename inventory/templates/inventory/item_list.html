@@ -1,0 +1,58 @@
+{% extends "inventory/base.html" %}
+{% comment %}
+======================================================================
+   item_list.html - Inventory tab.   Card 18
+   Summary counts, search/filter bar, and the item table.
+   Low-stock rows are highlighted.
+   ======================================================================
+{% endcomment %}
+{% block content %}
+<h1>Inventory</h1>
+
+<div class="summary">
+  <span><strong>{{ summary.item_count }}</strong> items</span>
+  <a href="?low=1"><strong>{{ summary.low_stock_count }}</strong> low stock</a>
+  <a href="{% url 'job_list' %}?status=open"><strong>{{ summary.open_job_count }}</strong> open jobs</a>
+  <span><strong>{{ summary.transaction_count }}</strong> transactions</span>
+</div>
+
+{# method="get" puts the filters in the address bar, so results can be bookmarked. #}
+<form method="get" class="filters">
+  <input name="q" value="{{ q }}" placeholder="Search ID, name, location, serial">
+  <select name="category">
+    <option value="">All categories</option>
+    {% for value, label in categories %}
+      <option value="{{ value }}" {% if value == category %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <select name="status">
+    <option value="">All statuses</option>
+    {% for value, label in statuses %}
+      <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <label><input type="checkbox" name="low" value="1" {% if low_only %}checked{% endif %}> Low stock only</label>
+  <button type="submit">Filter</button>
+  <a href="{% url 'item_list' %}">Clear</a>
+  <a href="{% url 'item_add' %}" class="button right">+ Add item</a>
+</form>
+
+<table>
+  <tr><th>ID</th><th>Name</th><th>Category</th><th class="num">Qty</th><th>Unit</th>
+      <th>Location</th><th>Status</th></tr>
+  {% for item in items %}
+  <tr class="{% if item.is_low_stock %}low{% endif %}">
+    <td><a href="{% url 'item_detail' item.pk %}">{{ item.item_id }}</a></td>
+    <td>{{ item.name }}</td>
+    <td>{{ item.get_category_display }}</td>
+    {# floatformat:"-2" shows 10 instead of 10.00, but keeps 2.5 #}
+    <td class="num">{{ item.quantity|floatformat:"-2" }}</td>
+    <td>{{ item.unit }}</td>
+    <td>{{ item.location }}</td>
+    <td>{{ item.get_status_display }}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="7">No items found.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

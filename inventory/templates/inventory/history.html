@@ -1,0 +1,40 @@
+{% extends "inventory/base.html" %}
+{% comment %}
+======================================================================
+   history.html - History tab: every transaction, newest first.   Card 23
+   ======================================================================
+{% endcomment %}
+{% block content %}
+<h1>History</h1>
+
+<form method="get" class="filters">
+  <input name="q" value="{{ q }}" placeholder="Item, job, or notes">
+  <select name="action">
+    <option value="">All actions</option>
+    {% for value, label in actions %}
+      <option value="{{ value }}" {% if value == action %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+  <a href="{% url 'history' %}">Clear</a>
+</form>
+
+<table>
+  <tr><th>When</th><th>Action</th><th>Item</th><th class="num">Qty</th><th>From</th><th>To</th><th>Job</th><th>Notes</th></tr>
+  {% for t in rows %}
+  <tr>
+    <td>{{ t.timestamp|date:"Y-m-d H:i" }}</td>
+    <td>{{ t.get_action_display }}</td>
+    <td><a href="{% url 'item_detail' t.item.pk %}">{{ t.item.item_id }}</a></td>
+    <td class="num">{{ t.quantity|floatformat:"-2" }}</td>
+    <td>{{ t.from_location }}</td>
+    <td>{{ t.to_location }}</td>
+    <td>{% if t.job %}<a href="{% url 'job_detail' t.job.pk %}">{{ t.job.job_id }}</a>{% endif %}</td>
+    <td>{{ t.notes }}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="8">No transactions.</td></tr>
+  {% endfor %}
+</table>
+<p class="note">Showing up to the {{ limit }} most recent entries.</p>
+{% endblock %}
