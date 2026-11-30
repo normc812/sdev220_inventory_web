@@ -1,0 +1,137 @@
+"""
+Item form tests.   Card 19
+
+These tests check ItemForm (Add item) and ItemEditForm (Edit item) directly,
+without a web browser, plus two checks that the Add item page handles bad
+input correctly.
+
+Run just this card's tests:
+    python manage.py test inventory.tests.test_forms -v 2
+"""
+
+from decimal import Decimal                      # exact numbers, like the model uses
+
+from django.contrib.auth import get_user_model   # the User model, for logging in
+from django.test import TestCase                 # gives each test a clean, empty database
+from django.urls import reverse                  # turns a route name into a URL
+
+from inventory.forms import ItemEditForm, ItemForm
+from inventory.models import InventoryItem
+
+from .helpers import make_part                   # creates a sample item with history
+
+
+def valid_item_data(**changes):
+    """
+    Return a complete, valid set of Add item form fields.
+
+    Each test passes only the fields it wants to change, for example
+    valid_item_data(quantity="-1"), so the tests stay short and readable.
+    """
+    data = {
+        "item_id": "P-100",
+        "name": "Wire nuts",
+        "category": "part",
+        "quantity": "5",
+        "unit": "box",
+        "location": "Shop shelf A",
+        "serial_number": "",
+        "status": "available",
+        "reorder_point": "10",
+        "notes": "",
+    }
+    data.update(changes)                         # apply this test's changes
+    return data
+
+
+class ItemFormTests(TestCase):                   # Card 19 - the Add item form
+    def test_valid_data_is_accepted(self):
+        form = ItemForm(data=valid_item_data())
+        # is_valid() runs every field check; errors would be listed in form.errors
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_item_id_spaces_are_trimmed(self):
+        form = ItemForm(data=valid_item_data(item_id="  P-100  "))
+        self.assertTrue(form.is_valid(), form.errors)
+        # clean_item_id() strips the spaces, so " P-100 " and "P-100" match
+        self.assertEqual(form.cleaned_data["item_id"], "P-100")
+
+    def test_required_fields(self):
+        # Each of these fields must be filled in, so a blank value is an error.
+        for field in ("item_id", "name", "category", "status"):
+            with self.subTest(field=field):           # report which field failed
+                form = ItemForm(data=valid_item_data(**{field: ""}))
+                self.assertFalse(form.is_valid())
+                self.assertIn(field, form.errors)
+
+    def test_negative_quantity_rejected(self):
+        form = ItemForm(data=valid_item_data(quantity="-1"))
+        self.assertFalse(form.is_valid())
+        self.assertIn("quantity", form.errors)       # the model's MinValueValidator(0)
+
+    def test_text_in_number_field_rejected(self):
+        form = ItemForm(data=valid_item_data(quantity="five"))
+        self.assertFalse(form.is_valid())
+        self.assertIn("quantity", form.errors)
+
+    def test_unknown_category_rejected(self):
+        # Only part, tool, and equipment are allowed choices.
+        form = ItemForm(data=valid_item_data(category="gadget"))
+        self.assertFalse(form.is_valid())
+        self.assertIn("category", form.errors)
+
+    def test_duplicate_item_id_rejected(self):
+        make_part("P-100")                            # an item with this ID already exists
+        form = ItemForm(data=valid_item_data(item_id="P-100"))
+        self.assertFalse(form.is_valid())
+        self.assertIn("item_id", form.errors)         # unique=True on the model
+
+
+class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
+    def test_protected_fields_are_not_on_the_form(self):
+        # Quantity and location change only through Receive/Use/Move/Adjust,
+        # and the item ID never changes, so the edit form must not offer them.
+        for field in ("quantity", "location", "item_id"):
+            with self.subTest(field=field):
+                self.assertNotIn(field, ItemEditForm().fields)
+
+    def test_edit_changes_details_only(self):
+        item = make_part("P-100", quantity="5", location="Shop")
+        form = ItemEditForm(instance=item, data={
+            "name": "Wire nuts, large",
+            "category": "part",
+            "unit": "box",
+            "serial_number": "",
+            "status": "available",
+            "reorder_point": "12",
+            "notes": "Yellow",
+            "quantity": "999",                        # sneaked in; must be ignored
+            "location": "Somewhere else",             # sneaked in; must be ignored
+        })
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        item.refresh_from_db()                        # reload the saved values
+        self.assertEqual(item.name, "Wire nuts, large")
+        self.assertEqual(item.reorder_point, Decimal("12"))
+        self.assertEqual(item.quantity, Decimal("5"))       # unchanged
+        self.assertEqual(item.location, "Shop")             # unchanged
+
+
+class ItemAddPageErrorTests(TestCase):           # Card 19 - bad input on the web page
+    def setUp(self):
+        # Every test here starts logged in.
+        user = get_user_model().objects.create_user("norm", password="test-pass-123")
+        self.client.force_login(user)
+
+    def test_bad_input_shows_form_again_and_saves_nothing(self):
+        response = self.client.post(reverse("item_add"), valid_item_data(quantity="-1"))
+        self.assertEqual(response.status_code, 200)   # page shown again, not redirected
+        self.assertTrue(response.context["form"].errors)
+        self.assertFalse(InventoryItem.objects.exists())
+
+    def test_duplicate_id_message_on_page(self):
+        make_part("P-100")
+        response = self.client.post(reverse("item_add"), valid_item_data(item_id="P-100"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "already exists")    # Django's unique message
+        self.assertEqual(InventoryItem.objects.filter(item_id="P-100").count(), 1)
