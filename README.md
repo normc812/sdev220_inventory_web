@@ -16,4 +16,3 @@ Quick start (Windows PowerShell, inside this folder):
 
 Then open http://127.0.0.1:8000/ and log in.
 
-Full instructions: IMPLEMENTATION_GUIDE.md.  Task cards: TRELLO_CARDS.txt.
