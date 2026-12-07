@@ -1,0 +1,14 @@
+Garage
+Client Site
+Shed_main
+Shed_annex
+Shed_mowers
+Attic
+BackYard
+Red_toolbox
+Garage_topshelf
+Garage_storageshelf
+Garage_pegboards
+Garage_refrig
+Shop
+Truck

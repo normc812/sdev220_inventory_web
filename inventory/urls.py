@@ -31,4 +31,7 @@ urlpatterns = [
 
     # History tab
     path("history/", views.history, name="history"),
+
+    # Export data as CSV / JSON
+    path("export/", views.export_data, name="export_data"),
 ]

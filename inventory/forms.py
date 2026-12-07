@@ -14,8 +14,54 @@ The business rules themselves stay in services.py.
 from decimal import Decimal
 
 from django import forms
+from django.conf import settings
 
 from .models import ClientJob, InventoryItem
+
+
+# ---------------------------------------------------------------------------
+# Locations drop-down (read from locations.txt)
+# ---------------------------------------------------------------------------
+
+def load_locations():
+    """
+    Read locations.txt and return a list of location names.
+    One name per line; blank lines and lines starting with # are skipped;
+    duplicates are removed. The file is re-read every time a form is shown,
+    so edits in Notepad appear after a page refresh.
+    """
+    path = settings.LOCATIONS_FILE
+    try:
+        try:
+            text = path.read_text(encoding="utf-8-sig")   # handles Notepad's BOM
+        except UnicodeDecodeError:
+            text = path.read_text(encoding="cp1252")      # older "ANSI" files
+    except FileNotFoundError:
+        return []
+
+    names, seen = [], set()
+    for line in text.splitlines():
+        name = line.strip()
+        if not name or name.startswith("#"):
+            continue
+        if name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        names.append(name)
+    return names
+
+
+def location_choices():
+    """Choices for the drop-down: a blank first entry, then each location."""
+    return [("", "-- choose a location --")] + [(n, n) for n in load_locations()]
+
+
+class LocationField(forms.ChoiceField):
+    """A drop-down whose choices come from locations.txt (looked up each time)."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("help_text", "Choices come from locations.txt")
+        super().__init__(choices=location_choices, **kwargs)
 
 
 def _notes_field(label="Notes", required=False):
@@ -40,6 +86,8 @@ def _job_field():
 
 class ItemForm(forms.ModelForm):
     """Add a NEW item. Quantity here is the starting (opening) quantity."""
+
+    location = LocationField(label="Location")
 
     class Meta:
         model = InventoryItem
@@ -85,7 +133,7 @@ class UseForm(forms.Form):
 
 
 class MoveForm(forms.Form):
-    new_location = forms.CharField(max_length=100)
+    new_location = LocationField(label="New location")
     job = _job_field()
     notes = _notes_field()
 

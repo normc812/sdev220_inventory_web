@@ -138,6 +138,9 @@ STATIC_URL = "static/"
 # PythonAnywhere's Static Files mapping points /static/ here (Card 29).
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Text file with the allowed inventory locations (one per line).
+LOCATIONS_FILE = BASE_DIR / "locations.txt"
+
 
 # ---------------------------------------------------------------------------
 # Login behaviour

@@ -20,13 +20,29 @@
     <img src="{% static 'inventory/img/btsllc_logo2.jpg' %}" alt="BTS LLC logo" class="logo" style="height:48px; width:auto;">
   </header>
 
-  <nav>
+    <nav>
     <span class="brand">Consulting Inventory</span>
     {% if user.is_authenticated %}
       <a href="{% url 'item_list' %}">Inventory</a>
       <a href="{% url 'job_list' %}">Client Jobs</a>
       <a href="{% url 'history' %}">History</a>
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+
+      {# Export: a GET form, because downloading does not change any data. #}
+      <form method="get" action="{% url 'export_data' %}" class="export">
+        <select name="data" aria-label="Data to export">
+          <option value="all">Everything</option>
+          <option value="items">Inventory items</option>
+          <option value="jobs">Client jobs</option>
+          <option value="history">History</option>
+        </select>
+        <select name="format" aria-label="File format">
+          <option value="csv">CSV</option>
+          <option value="json">JSON</option>
+        </select>
+        <button type="submit">Export</button>
+      </form>
+
       {# Logging out must be a POST form (a plain link no longer works). #}
       <form method="post" action="{% url 'logout' %}" class="logout">
         {% csrf_token %}

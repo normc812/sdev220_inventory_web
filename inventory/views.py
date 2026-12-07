@@ -29,12 +29,12 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db.models import Q
-from django.http import Http404
+from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from . import services
+from . import exports, services
 from .forms import ACTION_FORMS, ItemEditForm, ItemForm, JobForm
 from .models import ClientJob, InventoryItem, InventoryTransaction
 
@@ -245,3 +245,19 @@ def history(request): # read two filters from the address bar and show the newes
         "actions": InventoryTransaction.ACTION_CHOICES,
         "limit": HISTORY_LIMIT,
     })
+# ---------------------------------------------------------------------------
+# Export - download the data as CSV or JSON
+# ---------------------------------------------------------------------------
+
+@login_required
+def export_data(request):
+    # /export/?data=items&format=csv  (data: all, items, jobs, history)
+    data = request.GET.get("data", "all")
+    fmt = request.GET.get("format", "csv")
+    try:
+        content, content_type, file_name = exports.build_export(data, fmt)
+    except ValueError:
+        return HttpResponseBadRequest("Unknown export choice.")
+    response = HttpResponse(content, content_type=content_type)
+    response["Content-Disposition"] = f'attachment; filename="{file_name}"'
+    return response
