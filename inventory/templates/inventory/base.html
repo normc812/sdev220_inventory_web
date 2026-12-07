@@ -13,8 +13,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Consulting Inventory{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'inventory/style.css' %}">
+  <link rel="icon" href="{% static 'inventory/img/btsllc_logo2.jpg' %}">
 </head>
 <body>
+  <header class="site-header">
+    <img src="{% static 'inventory/img/btsllc_logo2.jpg' %}" alt="BTS LLC logo" class="logo" style="height:48px; width:auto;">
+  </header>
+
   <nav>
     <span class="brand">Consulting Inventory</span>
     {% if user.is_authenticated %}
