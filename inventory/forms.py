@@ -1,7 +1,7 @@
 """
-inventory/forms.py - Web forms.   Cards 19, 21, 22
+inventory/forms.py - Web forms.   Implemented Trello Cards 19, 21, 22
 
-Forms replace the Tkinter entry boxes and dialogs. A Django form:
+Forms replaced the Tkinter entry boxes and dialogs. Learned that a Django form:
   1. draws the HTML input boxes,
   2. converts what the user typed into Python values,
   3. shows an error next to any box that is wrong.

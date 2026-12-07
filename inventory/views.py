@@ -1,8 +1,8 @@
 """
-inventory/views.py - Page handlers.   Cards 18-23
+inventory/views.py - Page handlers.   Implemented Trello Cards 18-23
 
-A "view" is a function that receives a web request and returns a page.
-Together these replace the Tkinter InventoryApp class:
+This "view" is a function that receives a web request and returns a page.
+Together these replaced the Tkinter InventoryApp class:
 
     Tkinter                         Web
     -------------------------------------------------------------
@@ -22,7 +22,7 @@ Pattern used by every form page:
     POST request -> check the form; if OK, do the work and redirect;
                     if not, show the form again with error messages.
 
-@login_required on every view means visitors must log in first.
+@login_required decorator on every view means visitors must log in first.
 """
 
 from django.contrib import messages
@@ -224,17 +224,17 @@ def job_close(request, pk):
 # Card 23 - History
 # ---------------------------------------------------------------------------
 
-HISTORY_LIMIT = 300      # newest rows shown on the History page
+HISTORY_LIMIT = 300      # only newest rows shown on the History page
 
 
 @login_required
-def history(request):
+def history(request): # read two filters from the address bar and show the newest HISTORY_LIMIT rows that match
     action = request.GET.get("action", "")
     q = request.GET.get("q", "").strip()
     rows = InventoryTransaction.objects.select_related("item", "job")
     if action:
         rows = rows.filter(action=action)
-    if q:
+    if q:   # match any of the four text fields (case-insensitive, partial match)
         rows = rows.filter(
             Q(item__item_id__icontains=q) | Q(item__name__icontains=q) |
             Q(job__job_id__icontains=q) | Q(notes__icontains=q)
