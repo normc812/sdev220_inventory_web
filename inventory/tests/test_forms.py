@@ -18,14 +18,14 @@ from django.contrib.auth import get_user_model   # the User model, for logging i
 from django.test import TestCase, override_settings   # TestCase gives each test a clean database
 from django.urls import reverse                  # turns a route name into a URL
 
-from inventory.forms import ItemEditForm, ItemForm
+from inventory.forms import ItemEditForm, ItemForm, MoveForm, load_locations
 from inventory.models import InventoryItem
 
 from .helpers import make_part                   # creates a sample item with history
 
 # The tests use this fixed list instead of your real locations.txt.
 TEST_LOCATIONS = ["Shop shelf A", "Truck"]
-use_test_locations = patch("inventory.forms.load_locations", return_value=TEST_LOCATIONS)
+use_test_locations = patch("inventory.forms.load_locations", new=lambda: TEST_LOCATIONS)
 
 def valid_item_data(**changes):
     """
