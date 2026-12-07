@@ -48,4 +48,5 @@ class InventoryTransactionAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
-        return False
+        # Only superusers may delete history (e.g. to remove a test item).
+        return request.user.is_superuser

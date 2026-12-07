@@ -1,0 +1,19 @@
+{% extends "inventory/base.html" %}
+{% block title %}Restore from backup{% endblock %}
+{% block content %}
+<h1>Restore from backup</h1>
+<p class="msg warning">
+  This replaces <strong>all</strong> current items, jobs and history with the
+  file you upload. Your current data is saved to the <code>backups</code> folder
+  first. Use the .json file from Export &gt; Everything, or the .zip from
+  Export &gt; Everything with CSV.
+</p>
+<form method="post" enctype="multipart/form-data" class="form">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="actions">
+    <button type="submit">Restore</button>
+    <a class="button" href="{% url 'item_list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

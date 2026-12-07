@@ -140,10 +140,11 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Text file with the allowed inventory locations (one per line).
 LOCATIONS_FILE = BASE_DIR / "locations.txt"
-
+# Safety copies made automatically just before a restore from backup.
+BACKUP_DIR = BASE_DIR / "backups"
 
 # ---------------------------------------------------------------------------
-# Login behaviour
+# Login behavior
 # ---------------------------------------------------------------------------
 # Every inventory page requires a login because the site is on the internet.
 

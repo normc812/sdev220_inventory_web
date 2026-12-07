@@ -27,6 +27,7 @@
       <a href="{% url 'job_list' %}">Client Jobs</a>
       <a href="{% url 'history' %}">History</a>
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+      {% if user.is_staff %}<a href="{% url 'import_data' %}">Restore</a>{% endif %}
 
       {# Export: a GET form, because downloading does not change any data. #}
       <form method="get" action="{% url 'export_data' %}" class="export">

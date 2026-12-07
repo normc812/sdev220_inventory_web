@@ -170,3 +170,21 @@ class JobForm(forms.ModelForm):
 
     def clean_job_id(self):
         return self.cleaned_data["job_id"].strip()
+# ---------------------------------------------------------------------------
+# Restore from backup  (new functionality in Card 22)
+# ---------------------------------------------------------------------------
+
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024      # refuse backup files over 5 MB
+
+
+class RestoreForm(forms.Form):
+    file = forms.FileField(label="Backup file (.json, or .zip of CSVs)")
+    confirm = forms.BooleanField(
+        label="I understand this will permanently replace ALL current items, "
+              "jobs and history with the contents of this file.")
+
+    def clean_file(self):
+        upload = self.cleaned_data["file"]
+        if upload.size > MAX_UPLOAD_BYTES:
+            raise forms.ValidationError("That file is larger than 5 MB.")
+        return upload    

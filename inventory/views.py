@@ -27,15 +27,15 @@ Pattern used by every form page:
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from . import exports, services
-from .forms import ACTION_FORMS, ItemEditForm, ItemForm, JobForm
+from . import exports, importer, services
+from .forms import ACTION_FORMS, ItemEditForm, ItemForm, JobForm, RestoreForm
 from .models import ClientJob, InventoryItem, InventoryTransaction
 
 
@@ -261,3 +261,28 @@ def export_data(request):
     response = HttpResponse(content, content_type=content_type)
     response["Content-Disposition"] = f'attachment; filename="{file_name}"'
     return response
+# ---------------------------------------------------------------------------
+# Restore - replace all data from an exported backup (admin only)
+# ---------------------------------------------------------------------------
+
+@login_required
+def import_data(request):
+    if not request.user.is_staff:
+        raise PermissionDenied                      # shows a 403 page
+    form = RestoreForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        upload = form.cleaned_data["file"]
+        try:
+            tables = importer.read_backup(upload.name, upload.read())
+            safety_copy = importer.save_safety_copy()
+            counts = importer.restore(tables)
+        except importer.RestoreError as error:
+            form.add_error(None, str(error))
+        else:
+            messages.success(
+                request,
+                f"Restored {counts['items']} items, {counts['jobs']} jobs and "
+                f"{counts['history']} history rows. Your previous data was saved to "
+                f"{safety_copy.name}.")
+            return redirect("item_list")
+    return render(request, "inventory/import.html", {"form": form})
