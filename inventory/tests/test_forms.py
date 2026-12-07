@@ -10,9 +10,12 @@ Run just this card's tests:
 """
 
 from decimal import Decimal                      # exact numbers, like the model uses
+import tempfile
+from pathlib import Path
+from unittest.mock import patch                  # swaps in a fake location list
 
 from django.contrib.auth import get_user_model   # the User model, for logging in
-from django.test import TestCase                 # gives each test a clean, empty database
+from django.test import TestCase, override_settings   # TestCase gives each test a clean database
 from django.urls import reverse                  # turns a route name into a URL
 
 from inventory.forms import ItemEditForm, ItemForm
@@ -20,6 +23,9 @@ from inventory.models import InventoryItem
 
 from .helpers import make_part                   # creates a sample item with history
 
+# The tests use this fixed list instead of your real locations.txt.
+TEST_LOCATIONS = ["Shop shelf A", "Truck"]
+use_test_locations = patch("inventory.forms.load_locations", return_value=TEST_LOCATIONS)
 
 def valid_item_data(**changes):
     """
@@ -43,7 +49,7 @@ def valid_item_data(**changes):
     data.update(changes)                         # apply this test's changes
     return data
 
-
+@use_test_locations
 class ItemFormTests(TestCase):                   # Card 19 - the Add item form
     def test_valid_data_is_accepted(self):
         form = ItemForm(data=valid_item_data())
@@ -116,7 +122,7 @@ class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
         self.assertEqual(item.quantity, Decimal("5"))       # unchanged
         self.assertEqual(item.location, "Shop")             # unchanged
 
-
+@use_test_locations
 class ItemAddPageErrorTests(TestCase):           # Card 19 - bad input on the web page
     def setUp(self):
         # Every test here starts logged in.
@@ -135,3 +141,43 @@ class ItemAddPageErrorTests(TestCase):           # Card 19 - bad input on the we
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "already exists")    # Django's unique message
         self.assertEqual(InventoryItem.objects.filter(item_id="P-100").count(), 1)
+        
+@use_test_locations
+class LocationDropdownTests(TestCase):           # locations.txt drop-downs
+    def test_unlisted_location_rejected_on_add(self):
+        form = ItemForm(data=valid_item_data(location="Moon base"))
+        self.assertFalse(form.is_valid())
+        self.assertIn("location", form.errors)
+
+    def test_blank_location_rejected_on_add(self):
+        form = ItemForm(data=valid_item_data(location=""))
+        self.assertFalse(form.is_valid())
+        self.assertIn("location", form.errors)
+
+    def test_move_form_accepts_listed_location(self):
+        form = MoveForm(data={"new_location": "Truck", "job": "", "notes": ""})
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_move_form_rejects_unlisted_location(self):
+        form = MoveForm(data={"new_location": "Moon base", "job": "", "notes": ""})
+        self.assertFalse(form.is_valid())
+        self.assertIn("new_location", form.errors)
+
+
+class LoadLocationsTests(TestCase):              # reading the text file itself
+    def read_file(self, text):
+        """Write text to a temporary locations file and load it."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "locations.txt"
+            path.write_text(text, encoding="utf-8")
+            with override_settings(LOCATIONS_FILE=path):
+                return load_locations()
+
+    def test_skips_blank_lines_comments_and_duplicates(self):
+        text = "# my list\nShop\n\n  Truck  \nshop\nOffice\n"
+        self.assertEqual(self.read_file(text), ["Shop", "Truck", "Office"])
+
+    def test_missing_file_gives_empty_list(self):
+        missing = Path(tempfile.gettempdir()) / "no_such_locations_file.txt"
+        with override_settings(LOCATIONS_FILE=missing):
+            self.assertEqual(load_locations(), [])        
