@@ -1,3 +1,9 @@
+# =============================================================================
+# Program Name: config/settings.py (Project-wide settings, Cards 03 and 27)
+# Date:         2026-12-09
+# Author:       nblizard with AI assistance
+# GitHub URL:   https://github.com/normc812/sdev220_inventory_web
+# 
 """
 config/settings.py - Project-wide settings for the Consulting Inventory web app.
 
@@ -134,8 +140,8 @@ USE_TZ = True                                # stored in UTC, displayed in TIME_
 # ---------------------------------------------------------------------------
 
 STATIC_URL = "static/"
-# "collectstatic" copies all CSS (ours + Django admin's) into this folder.
-# PythonAnywhere's Static Files mapping points /static/ here (Card 29).
+# "collectstatic" copies all CSS (ours + Django admin"s) into this folder.
+# PythonAnywhere"s Static Files mapping points /static/ here (Card 29).
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Text file with the allowed inventory locations (one per line).

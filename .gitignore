@@ -7,3 +7,4 @@ staticfiles/
 data/
 backups/
 desktop.ini
+.env
