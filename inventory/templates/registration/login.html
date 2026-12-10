@@ -15,4 +15,31 @@
   <input type="hidden" name="next" value="{{ next }}">
   <button type="submit">Log in</button>
 </form>
+<script>
+(function () {
+  var input = document.getElementById("id_password");
+  if (!input) return;
+
+  var wrap = document.createElement("div");
+  wrap.className = "password-wrap";
+  input.parentNode.insertBefore(wrap, input);
+  wrap.appendChild(input);
+
+  var btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "password-toggle";
+  btn.setAttribute("aria-label", "Show password");
+  btn.setAttribute("aria-pressed", "false");
+  btn.textContent = "👁";
+  wrap.appendChild(btn);
+
+  btn.addEventListener("click", function () {
+    var show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.textContent = show ? "🙈" : "👁";
+    btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    btn.setAttribute("aria-pressed", show ? "true" : "false");
+  });
+})();
+</script>
 {% endblock %}

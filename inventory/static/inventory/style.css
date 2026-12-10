@@ -61,3 +61,12 @@ form.inline{ display: inline; }
 
 @media print { nav, .filters, .actions, button { display: none; } }
 @media (max-width: 600px) { .logo { height: 16px !important; } }
+
+.password-wrap { position: relative; display: inline-block; }
+.password-wrap input { padding-right: 2.5rem; }
+.password-toggle {
+  position: absolute; right: 0.4rem; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: 0; cursor: pointer;
+  font-size: 1.1rem; line-height: 1; padding: 0.2rem;
+}

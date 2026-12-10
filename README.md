@@ -14,6 +14,7 @@ Quick start (Windows PowerShell, inside this folder):
     python manage.py test inventory -v 2
     python manage.py runserver
 
-Then open http://127.0.0.1:8000/ and log in.
+Then open http://127.0.0.1:8000/ and log in.  
+for test, use adminuser and adminpassword
 
 
