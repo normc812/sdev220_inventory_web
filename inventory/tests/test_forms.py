@@ -91,7 +91,17 @@ class ItemFormTests(TestCase):                   # Card 19 - the Add item form
         form = ItemForm(data=valid_item_data(item_id="P-100"))
         self.assertFalse(form.is_valid())
         self.assertIn("item_id", form.errors)         # unique=True on the model
-
+        
+    def test_quantity_must_be_a_positive_whole_number(self):
+        for bad in ("0", "-3", "2.5", "five"):
+            with self.subTest(quantity=bad):
+                form = ItemForm(data=valid_item_data(quantity=bad))
+                self.assertFalse(form.is_valid())
+                self.assertIn("quantity", form.errors)
+    
+    def test_whole_number_quantity_accepted(self):
+        form = ItemForm(data=valid_item_data(quantity="12"))
+        self.assertTrue(form.is_valid(), form.errors)
 
 class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
     def test_protected_fields_are_not_on_the_form(self):
@@ -121,7 +131,9 @@ class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
         self.assertEqual(item.reorder_point, Decimal("12"))
         self.assertEqual(item.quantity, Decimal("5"))       # unchanged
         self.assertEqual(item.location, "Shop")             # unchanged
-
+        
+    
+        
 @use_test_locations
 class ItemAddPageErrorTests(TestCase):           # Card 19 - bad input on the web page
     def setUp(self):

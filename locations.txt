@@ -12,3 +12,7 @@ Garage_pegboards
 Garage_refrig
 Shop
 Truck
+Van
+Crawl space
+Hidden Attic
+FrontYard

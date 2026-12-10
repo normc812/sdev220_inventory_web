@@ -1,3 +1,9 @@
+# =============================================================================
+# Program Name: config/asg.py (Project-wide settings, Cards 03 and 27)
+# Date:         2026-12-09
+# Author:       nblizard with AI assistance
+# GitHub URL:   https://github.com/normc812/sdev220_inventory_web
+#
 """
 ASGI config for config project.
 

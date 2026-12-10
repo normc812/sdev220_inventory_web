@@ -88,19 +88,22 @@ class ItemForm(forms.ModelForm):
     """Add a NEW item. Quantity here is the starting (opening) quantity."""
 
     location = LocationField(label="Location")
+    
+    quantity = forms.IntegerField(
+        label="Opening quantity", min_value=1,
+        help_text="Whole number, 1 or more",
+    )
 
     class Meta:
         model = InventoryItem
         fields = ["item_id", "name", "category", "quantity", "unit", "location",
                   "serial_number", "status", "reorder_point", "notes"]
-        labels = {"quantity": "Opening quantity"}
         widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
 
     def clean_item_id(self):
         # Trim spaces so "P-001 " and "P-001" are treated as the same ID.
         return self.cleaned_data["item_id"].strip()
-
-
+    
 class ItemEditForm(forms.ModelForm):
     """
     Edit descriptive details of an EXISTING item.
