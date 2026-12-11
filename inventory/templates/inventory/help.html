@@ -1,0 +1,77 @@
+{% extends "inventory/base.html" %}
+{% block title %}Help - Consulting Inventory{% endblock %}
+
+{% block content %}
+<h1>Quick reference</h1>
+<p>Click a heading to open or close it.</p>
+
+<details class="help" open>
+  <summary>Inventory</summary>
+  <ul>
+    <li>The Inventory page lists every item. </li>    
+    <li>Use the search box to match ID, name, location or serial number.</li>
+    <li>Filter by category or status, </li>
+    <li>or tick the low-stock option to see them @ reorder point.</li>
+    <li>Click an item to see its details and full history.</li>
+  </ul>
+</details>
+
+<details class="help">
+  <summary>Add or edit an item</summary>
+  <ul>
+    <li><strong>Add item</strong>: the Item ID must be unique. </li>    
+    <li>Opening quantity must be a whole number, 1 or more.</li>
+    <li>Location is chosen from a drop-down list.</li>
+    <li>Unit is a description only (each, box, ft).</li>
+    <li><strong>Edit</strong> changes descriptive details only. </li>    
+    <li>Quantity and location change only through the stock actions, so history stays complete.</li>
+  </ul>
+</details>
+
+<details class="help">
+  <summary>Stock actions</summary>
+  <ul>
+    <li><strong>Receive</strong>: add stock that arrived.</li>
+    <li><strong>Use</strong>: remove stock, optionally charging it to an open client job. 
+    <li>You cannot use more than is on hand.</li>
+    <li><strong>Move</strong>: change an item's location.</li>
+    <li><strong>Adjust</strong>: enter the counted quantity after a physical count, with a reason.</li>
+    <li>Every action is recorded in History.</li>
+  </ul>
+</details>
+
+<details class="help">
+  <summary>Client jobs</summary>
+  <ul>
+    <li>Add a job with a unique Job ID, client, contact and site.</li>
+    <li>Open a job to see the items used on it.</li>
+    <li>Close a job when the work is finished. </li>
+    <li>Closed jobs no longer appear in the Use form's job list.</li>
+  </ul>
+</details>
+
+<details class="help">
+  <summary>History</summary>
+  <ul>
+    <li>Shows the newest transactions first.</li>
+    <li>Filter by action type, or search by item ID, item name, job ID or notes.</li>
+  </ul>
+</details>
+
+<details class="help">
+  <summary>Export and restore</summary>
+  <ul>
+    <li><strong>Export</strong> (top bar): choose what to download (everything, items, jobs or history) and the format (CSV or JSON).</li>
+    <li><strong>Restore</strong> (staff only): upload a JSON or ZIP backup. </li>    
+    <li> WARNING: his replaces all current data, and the previous data is saved to a safety copy first.</li>
+  </ul>
+</details>
+
+<details class="help">
+  <summary>Accounts</summary>
+  <ul>
+    <li>Log out with the button at the right of the top bar.</li>
+    <li>Ask an administrator to add users or reset a password.</li>
+  </ul>
+</details>
+{% endblock %}

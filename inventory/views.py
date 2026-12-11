@@ -286,3 +286,11 @@ def import_data(request):
                 f"{safety_copy.name}.")
             return redirect("item_list")
     return render(request, "inventory/import.html", {"form": form})
+
+# ---------------------------------------------------------------------------
+# Help - quick reference for each part of the site
+# ---------------------------------------------------------------------------
+
+@login_required
+def help_page(request):
+    return render(request, "inventory/help.html")

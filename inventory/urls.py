@@ -32,7 +32,10 @@ urlpatterns = [
     # History tab
     path("history/", views.history, name="history"),
 
-    # Export and importdata as CSV / JSON
+    # Export and import data as CSV / JSON files in case sqlite database is lost or corrupted.
     path("export/", views.export_data, name="export_data"),
     path("import/", views.import_data, name="import_data"),
+    
+        # Help / quick reference
+    path("help/", views.help_page, name="help"),
 ]    

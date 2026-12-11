@@ -106,7 +106,7 @@ class JobPageTests(LoggedInTestCase):                # Card 22
         job = make_job()
         self.assertEqual(self.client.get(reverse("job_close", args=[job.pk])).status_code, 405)
 
-
+# test history page
 class HistoryPageTests(LoggedInTestCase):            # Card 23
     def test_history_filter(self):
         make_part()
@@ -114,3 +114,15 @@ class HistoryPageTests(LoggedInTestCase):            # Card 23
         self.assertContains(response, "P-001")
         response = self.client.get(reverse("history"), {"action": "use"})
         self.assertContains(response, "No transactions.")
+
+# test help page
+class HelpPageTests(TestCase):
+    def test_help_requires_login(self):
+        response = self.client.get(reverse("help"))
+        self.assertEqual(response.status_code, 302)
+
+    def test_help_page_shows_for_logged_in_user(self):
+        user = get_user_model().objects.create_user("norm", password="test-pass-123")
+        self.client.force_login(user)
+        response = self.client.get(reverse("help"))
+        self.assertContains(response, "Quick reference")
