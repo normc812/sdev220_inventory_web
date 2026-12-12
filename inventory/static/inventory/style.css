@@ -62,17 +62,16 @@ form.inline{ display: inline; }
 @media print { nav, .filters, .actions, button { display: none; } }
 @media (max-width: 600px) { .logo { height: 40px !important; } }
 
-.password-wrap { position: relative; display: inline-block; }
-.password-wrap input { padding-right: 2.5rem; }
-
-.password-toggle {
-  position: absolute; right: 0.4rem; top: 50%;
+.password-wrap { position: relative; display: block; width: 100%; max-width: 420px; }
+.password-wrap input { width: 100%; box-sizing: border-box; padding-right: 2.75rem; }
+.password-wrap .password-toggle {
+  position: absolute; right: 0.5rem; top: 50%;
   transform: translateY(-50%);
   background: none; border: 0; cursor: pointer;
-  font-size: 1.1rem; line-height: 1; padding: 0.2rem;
+  font-size: 1.2rem; line-height: 1; padding: 0.2rem;
   color: #1f4e79;
 }
-.password-toggle:hover { background: none; color: #163a5b; }
+.password-wrap .password-toggle:hover { background: none; color: #163a5b; }
 
 details.help { border: 1px solid #ccc; border-radius: 6px; margin: 0.6rem 0; padding: 0.4rem 0.8rem; }
 details.help summary { cursor: pointer; font-weight: bold; padding: 0.3rem 0; }
