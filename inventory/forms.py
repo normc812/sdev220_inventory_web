@@ -137,14 +137,22 @@ class ItemEditForm(forms.ModelForm):  # modified to permit editing of item_id
 # ---------------------------------------------------------------------------
 
 class ReceiveForm(forms.Form):
-    quantity = forms.DecimalField(min_value=Decimal("0.01"), max_digits=10, decimal_places=2)
+    quantity = forms.IntegerField(min_value=1, help_text="Whole number, 1 or more")
     notes = _notes_field()
 
 
 class UseForm(forms.Form):
-    quantity = forms.DecimalField(min_value=Decimal("0.01"), max_digits=10, decimal_places=2)
+    quantity = forms.IntegerField(min_value=1, help_text="Whole number, 1 or more")
     job = _job_field()
     notes = _notes_field()
+
+
+class AdjustForm(forms.Form):
+    counted_quantity = forms.IntegerField(
+        min_value=0, label="Counted quantity",
+        help_text="Whole number, 0 or more",
+    )
+    reason = _notes_field(label="Reason", required=True)
 
 
 class MoveForm(forms.Form):
@@ -153,10 +161,6 @@ class MoveForm(forms.Form):
     notes = _notes_field()
 
 
-class AdjustForm(forms.Form):
-    counted_quantity = forms.DecimalField(min_value=Decimal("0"), max_digits=10,
-                                          decimal_places=2, label="Counted quantity")
-    reason = _notes_field(label="Reason", required=True)
 
 
 # Maps the action word in the web address to its form.

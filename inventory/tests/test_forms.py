@@ -18,7 +18,7 @@ from django.contrib.auth import get_user_model   # the User model, for logging i
 from django.test import TestCase, override_settings   # TestCase gives each test a clean database
 from django.urls import reverse                  # turns a route name into a URL
 
-from inventory.forms import ItemEditForm, ItemForm, MoveForm, load_locations
+from inventory.forms import ItemEditForm, ItemForm, MoveForm, load_locations, AdjustForm, ReceiveForm, UseForm
 from inventory.models import InventoryItem
 
 from .helpers import make_part                   # creates a sample item with history
@@ -251,4 +251,28 @@ class LoadLocationsTests(TestCase):              # reading the text file itself
     def test_missing_file_gives_empty_list(self):
         missing = Path(tempfile.gettempdir()) / "no_such_locations_file.txt"
         with override_settings(LOCATIONS_FILE=missing):
-            self.assertEqual(load_locations(), [])        
+            self.assertEqual(load_locations(), [])    
+
+class WholeNumberStockFormTests(TestCase):
+    def test_receive_and_use_accept_whole_numbers(self):
+        for form_class in (ReceiveForm, UseForm):
+            with self.subTest(form=form_class.__name__):
+                form = form_class(data={"quantity": "3", "notes": ""})
+                self.assertTrue(form.is_valid(), form.errors)
+
+    def test_receive_and_use_reject_fractions_zero_and_text(self):
+        for form_class in (ReceiveForm, UseForm):
+            for bad in ("0.01", "2.5", "0", "-1", "five"):
+                with self.subTest(form=form_class.__name__, quantity=bad):
+                    form = form_class(data={"quantity": bad, "notes": ""})
+                    self.assertFalse(form.is_valid())
+                    self.assertIn("quantity", form.errors)
+
+    def test_adjust_accepts_zero_but_not_fractions_or_negatives(self):
+        good = AdjustForm(data={"counted_quantity": "0", "reason": "Empty shelf"})
+        self.assertTrue(good.is_valid(), good.errors)
+        for bad in ("1.5", "-1", "x"):
+            with self.subTest(counted_quantity=bad):
+                form = AdjustForm(data={"counted_quantity": bad, "reason": "Count"})
+                self.assertFalse(form.is_valid())
+                self.assertIn("counted_quantity", form.errors)                
