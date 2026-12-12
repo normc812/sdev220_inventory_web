@@ -8,3 +8,4 @@ data/
 backups/
 desktop.ini
 .env
+~$*.docx
