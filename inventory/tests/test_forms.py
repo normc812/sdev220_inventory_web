@@ -91,7 +91,20 @@ class ItemFormTests(TestCase):                   # Card 19 - the Add item form
         form = ItemForm(data=valid_item_data(item_id="P-100"))
         self.assertFalse(form.is_valid())
         self.assertIn("item_id", form.errors)         # unique=True on the model
-        
+    
+    def test_duplicate_item_id_rejected_ignoring_case_and_spaces(self):
+        make_part("P-100")
+        for variant in ("p-100", "  P-100  ", " p-100 "):
+            with self.subTest(item_id=variant):
+                form = ItemForm(data=valid_item_data(item_id=variant))
+                self.assertFalse(form.is_valid())
+                self.assertIn("item_id", form.errors)
+
+    def test_different_item_id_still_accepted(self):
+        make_part("P-100")
+        form = ItemForm(data=valid_item_data(item_id="P-101"))
+        self.assertTrue(form.is_valid(), form.errors)
+            
     def test_quantity_must_be_a_positive_whole_number(self):
         for bad in ("0", "-3", "2.5", "five"):
             with self.subTest(quantity=bad):
@@ -105,11 +118,13 @@ class ItemFormTests(TestCase):                   # Card 19 - the Add item form
 
 class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
     def test_protected_fields_are_not_on_the_form(self):
-        # Quantity and location change only through Receive/Use/Move/Adjust,
-        # and the item ID never changes, so the edit form must not offer them.
-        for field in ("quantity", "location", "item_id"):
+        # Quantity and location change only through Receive/Use/Move/Adjust.
+        for field in ("quantity", "location"):
             with self.subTest(field=field):
                 self.assertNotIn(field, ItemEditForm().fields)
+
+    def test_item_id_is_on_the_form(self):
+        self.assertIn("item_id", ItemEditForm().fields)
 
     def test_edit_changes_details_only(self):
         item = make_part("P-100", quantity="5", location="Shop")
@@ -121,8 +136,9 @@ class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
             "status": "available",
             "reorder_point": "12",
             "notes": "Yellow",
-            "quantity": "999",                        # sneaked in; must be ignored
-            "location": "Somewhere else",             # sneaked in; must be ignored
+            "quantity": "999",                        # sneaked in; ignore 
+            "location": "Somewhere else",             # sneaked in; ignore
+            "item_id": "P-100",                       # must be included for editing
         })
         self.assertTrue(form.is_valid(), form.errors)
         form.save()
@@ -131,7 +147,50 @@ class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
         self.assertEqual(item.reorder_point, Decimal("12"))
         self.assertEqual(item.quantity, Decimal("5"))       # unchanged
         self.assertEqual(item.location, "Shop")             # unchanged
-        
+    
+    def edit_data(self, **changes):
+        data = {
+            "item_id": "P-100", "name": "Wire nuts", "category": "part",
+            "unit": "box", "serial_number": "", "status": "available",
+            "reorder_point": "10", "notes": "",
+        }
+        data.update(changes)
+        return data
+
+    def test_item_id_can_be_renamed_and_history_stays_linked(self):
+        item = make_part("P-100")
+        history_before = item.transactions.count()
+        form = ItemEditForm(instance=item, data=self.edit_data(item_id="P-200"))
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        item.refresh_from_db()
+        self.assertEqual(item.item_id, "P-200")
+        self.assertEqual(item.transactions.count(), history_before)
+
+    def test_keeping_own_item_id_is_allowed(self):
+        item = make_part("P-100")
+        form = ItemEditForm(instance=item, data=self.edit_data(item_id="P-100"))
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_changing_only_the_case_of_own_item_id_is_allowed(self):
+        item = make_part("P-100")
+        form = ItemEditForm(instance=item, data=self.edit_data(item_id="p-100"))
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_rename_to_another_items_id_rejected_ignoring_case(self):
+        make_part("P-200")
+        item = make_part("P-100")
+        for clash in ("P-200", "p-200", "  P-200  "):
+            with self.subTest(item_id=clash):
+                form = ItemEditForm(instance=item, data=self.edit_data(item_id=clash))
+                self.assertFalse(form.is_valid())
+                self.assertIn("item_id", form.errors)
+
+    def test_blank_item_id_rejected_on_edit(self):
+        item = make_part("P-100")
+        form = ItemEditForm(instance=item, data=self.edit_data(item_id="   "))
+        self.assertFalse(form.is_valid())
+        self.assertIn("item_id", form.errors)    
     
         
 @use_test_locations

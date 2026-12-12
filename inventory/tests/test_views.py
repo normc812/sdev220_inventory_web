@@ -52,6 +52,7 @@ class ItemPageTests(LoggedInTestCase):               # Cards 17-20
     def test_edit_cannot_change_quantity(self):
         item = make_part(quantity="10")
         self.client.post(reverse("item_edit", args=[item.pk]), {
+            "item_id": item.item_id,
             "name": "Renamed", "category": "part", "unit": "each", "serial_number": "",
             "status": "available", "reorder_point": "5", "notes": "", "quantity": "999",
         })
@@ -63,6 +64,18 @@ class ItemPageTests(LoggedInTestCase):               # Cards 17-20
         item = make_part()
         self.assertContains(self.client.get(reverse("item_detail", args=[item.pk])), "Opening balance")
 
+    def test_edit_page_rejects_duplicate_item_id(self):  # browser level client validation prevents this, but test anyway
+        make_part("P-200")
+        item = make_part("P-100")
+        response = self.client.post(reverse("item_edit", args=[item.pk]), {
+            "item_id": "p-200", "name": "Wire nuts", "category": "part",
+            "unit": "each", "serial_number": "", "status": "available",
+            "reorder_point": "0", "notes": "",
+        })
+        self.assertEqual(response.status_code, 200)       # form shown again
+        self.assertContains(response, "already exists")
+        item.refresh_from_db()
+        self.assertEqual(item.item_id, "P-100")           # unchanged
 
 class ActionPageTests(LoggedInTestCase):             # Card 21
     def test_receive_use_move_adjust(self):

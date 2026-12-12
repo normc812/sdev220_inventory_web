@@ -79,6 +79,17 @@ def _job_field():
         empty_label="-- no job --",
     )
 
+def _clean_unique_item_id(raw_value, instance=None):  # added helper function to avoid code duplication
+    """Trim the Item ID and reject blanks and case-insensitive duplicates."""
+    item_id = (raw_value or "").strip()
+    if not item_id:
+        raise forms.ValidationError("Item ID cannot be blank.")
+    clash = InventoryItem.objects.filter(item_id__iexact=item_id)
+    if instance is not None and instance.pk:
+        clash = clash.exclude(pk=instance.pk)   # allow an item to keep its own ID
+    if clash.exists():
+        raise forms.ValidationError(f"Item ID {item_id} already exists.")
+    return item_id
 
 # ---------------------------------------------------------------------------
 # Card 19 - Item forms
@@ -101,25 +112,26 @@ class ItemForm(forms.ModelForm):
         widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
 
     def clean_item_id(self):
-        # Trim spaces so "P-001 " and "P-001" are treated as the same ID.
-        return self.cleaned_data["item_id"].strip()
+        return _clean_unique_item_id(self.cleaned_data["item_id"], self.instance)
     
-class ItemEditForm(forms.ModelForm):
+class ItemEditForm(forms.ModelForm):  # modified to permit editing of item_id
     """
-    Edit descriptive details of an EXISTING item.
+    Edit descriptive details of an EXISTING item, including its Item ID.
 
     Quantity and location are deliberately left out: they may only change
     through Receive / Use / Move / Adjust so that history stays complete.
-    Item ID is left out so history links never break.
+    History links use the hidden database id, so changing Item ID is safe.
     """
 
     class Meta:
         model = InventoryItem
-        fields = ["name", "category", "unit", "serial_number", "status",
-                  "reorder_point", "notes"]
+        fields = ["item_id", "name", "category", "unit", "serial_number",
+                  "status", "reorder_point", "notes"]
         widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
 
-
+    def clean_item_id(self):
+        return _clean_unique_item_id(self.cleaned_data["item_id"], self.instance)
+    
 # ---------------------------------------------------------------------------
 # Card 21 - Stock action forms
 # ---------------------------------------------------------------------------
