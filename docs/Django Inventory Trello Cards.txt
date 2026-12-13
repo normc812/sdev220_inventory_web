@@ -1,0 +1,499 @@
+CONSULTING INVENTORY - DJANGO + SQLITE - TRELLO CARDS
+================================================================
+31 cards in 6 phases. Card numbers match the comments in each code
+file and the sections of IMPLEMENTATION_GUIDE.md.
+
+HOW TO LOAD INTO TRELLO
+----------------------------------------------------------------
+1. Create a board named: Inventory Web (Django)
+2. Create these lists, left to right:
+     Project Reference | Backlog | Ready | In Progress | Testing | Done
+3. In Backlog, click 'Add a card', paste the whole TITLE BLOCK below,
+   and choose 'Create 31 cards' when Trello asks.
+4. Open each card, click Checklist, name it 'Steps', and paste the
+   checklist lines for that card WITHOUT the [ ] marks. Trello offers
+   to make one item per line.
+5. Paste the Purpose, Files, Verification, and Done when lines into
+   the card description.
+6. Optional labels: one color per phase.
+7. Workflow: Backlog -> Ready -> In Progress -> Testing (run the
+   Verification command) -> Done (only when 'Done when' is true).
+
+TITLE BLOCK (paste into Trello)
+----------------------------------------------------------------
+01 Create project folder & venv
+02 Create Django project (config) & app (inventory)
+03 Configure settings
+04 Git repo & .gitignore
+05 InventoryItem model
+06 ClientJob model
+07 InventoryTransaction model
+08 Migrations & admin
+09 Validation helpers
+10 add_item + opening balance
+11 receive
+12 use
+13 move
+14 adjust
+15 close_job / low stock / summary
+16 Base template, CSS, login
+17 URL routes
+18 Item list with search/filter
+19 Add/edit item forms
+20 Item detail & history
+21 Action forms (receive/use/move/adjust)
+22 Jobs list/add/edit/detail/close
+23 History page
+24 JSON import command
+25 Full test suite
+26 Manual test checklist
+27 Production settings via env vars
+28 Push to GitHub
+29 PythonAnywhere deploy (WSGI env vars, static mapping)
+30 Import data on server & go-live
+31 Backups (python manage.py backup_db)
+----------------------------------------------------------------
+
+PROJECT REFERENCE CARD (put in the Project Reference list)
+----------------------------------------------------------------
+Local folder: ...\SDEV220_project_files\inventory_web
+Activate venv: .\.venv\Scripts\Activate.ps1
+Run site: python manage.py runserver  ->  http://127.0.0.1:8000/
+All tests: python manage.py test inventory -v 2
+Server folder: /home/USERNAME/inventory_web
+Server venv: /home/USERNAME/.virtualenvs/inventory-venv
+Settings module: config.settings   App: inventory
+
+================================================================
+PHASE 1 - PROJECT SETUP
+================================================================
+
+CARD 01 - Create project folder & venv
+----------------------------------------------------------------
+Purpose: Make an isolated Python environment for the web app.
+Files: requirements.txt
+Prerequisites: None
+Checklist:
+  [ ] Create folder inventory_web
+  [ ] py -m venv .venv
+  [ ] Activate: .\.venv\Scripts\Activate.ps1
+  [ ] Upgrade pip
+  [ ] Create requirements.txt
+  [ ] python -m pip install -r requirements.txt
+Verification: python -m django --version
+Done when: Prompt shows (.venv) and Django 5.2 or newer prints.
+
+CARD 02 - Create Django project (config) & app (inventory)
+----------------------------------------------------------------
+Purpose: Generate the Django skeleton.
+Files: manage.py, config/, inventory/
+Prerequisites: Card 01
+Checklist:
+  [ ] django-admin startproject config .  (note the dot)
+  [ ] python manage.py startapp inventory
+  [ ] Delete inventory/tests.py
+Verification: dir  (manage.py, config, inventory side by side)
+Done when: Folder layout matches the guide.
+
+CARD 03 - Configure settings
+----------------------------------------------------------------
+Purpose: Register the app, SQLite, time zone, static files, login, env vars.
+Files: config/settings.py
+Prerequisites: Card 02
+Checklist:
+  [ ] Copy settings.py from zip
+  [ ] Read every comment
+  [ ] Confirm 'inventory' in INSTALLED_APPS
+  [ ] Confirm DATABASES uses db.sqlite3
+  [ ] Confirm STATIC_ROOT = staticfiles
+Verification: python manage.py check
+Done when: System check identified no issues.
+
+CARD 04 - Git repo & .gitignore
+----------------------------------------------------------------
+Purpose: Start version control without uploading the venv, database, or data.
+Files: .gitignore
+Prerequisites: Card 03
+Checklist:
+  [ ] Copy .gitignore
+  [ ] git init
+  [ ] git add .
+  [ ] git commit -m "Card 04: skeleton"
+Verification: git status
+Done when: Nothing to commit; .venv and db.sqlite3 not tracked.
+
+================================================================
+PHASE 2 - DATA MODEL
+================================================================
+
+CARD 05 - InventoryItem model
+----------------------------------------------------------------
+Purpose: Table for parts, tools, and equipment.
+Files: inventory/models.py
+Prerequisites: Card 04
+Checklist:
+  [ ] Copy models.py
+  [ ] Read InventoryItem fields
+  [ ] Read is_low_stock property
+  [ ] Copy inventory/tests/ folder
+Verification: python manage.py test inventory.tests.test_models.ItemModelTests -v 2  (after Card 08)
+Done when: Fields match the desktop InventoryItem.
+
+CARD 06 - ClientJob model
+----------------------------------------------------------------
+Purpose: Table for client jobs.
+Files: inventory/models.py
+Prerequisites: Card 05
+Checklist:
+  [ ] Read ClientJob fields
+  [ ] Read is_closed property
+  [ ] Note status choices open / in progress / closed
+Verification: python manage.py test inventory.tests.test_models.JobModelTests -v 2  (after Card 08)
+Done when: Fields match the desktop ClientJob.
+
+CARD 07 - InventoryTransaction model
+----------------------------------------------------------------
+Purpose: History table; one row per stock change.
+Files: inventory/models.py
+Prerequisites: Card 06
+Checklist:
+  [ ] Read item and job ForeignKeys
+  [ ] Understand on_delete=PROTECT
+  [ ] Note five action choices
+  [ ] Note legacy_id for imported IDs
+  [ ] Note newest-first ordering
+Verification: python manage.py test inventory.tests.test_models.TransactionModelTests -v 2  (after Card 08)
+Done when: You can explain why history cannot be deleted.
+
+CARD 08 - Migrations & admin
+----------------------------------------------------------------
+Purpose: Create the SQLite tables and the admin site.
+Files: inventory/admin.py, inventory/migrations/0001_initial.py
+Prerequisites: Card 07
+Checklist:
+  [ ] Copy admin.py
+  [ ] Copy services.py now (the test helpers import it)
+  [ ] python manage.py makemigrations inventory
+  [ ] python manage.py migrate
+  [ ] python manage.py createsuperuser
+  [ ] runserver and log in at /admin/
+  [ ] git commit
+Verification: python manage.py test inventory.tests.test_models -v 2
+Done when: Migration file exists, model tests pass, admin login works.
+
+================================================================
+PHASE 3 - BUSINESS RULES (services.py)
+================================================================
+
+CARD 09 - Validation helpers
+----------------------------------------------------------------
+Purpose: Shared input checks (replaces validation.py).
+Files: inventory/services.py
+Prerequisites: Card 08
+Checklist:
+  [ ] Copy services.py
+  [ ] Read to_quantity
+  [ ] Read required_text
+  [ ] Read check_job_open
+Verification: python manage.py test inventory.tests.test_services.ValidationHelperTests -v 2
+Done when: Tests OK.
+
+CARD 10 - add_item + opening balance
+----------------------------------------------------------------
+Purpose: Save a new item and its first history row together.
+Files: inventory/services.py
+Prerequisites: Card 09
+Checklist:
+  [ ] Read _lock and _record helpers
+  [ ] Read add_item
+  [ ] Understand transaction.atomic()
+Verification: python manage.py test inventory.tests.test_services.AddItemTests -v 2
+Done when: Tests OK.
+
+CARD 11 - receive
+----------------------------------------------------------------
+Purpose: Add stock.
+Files: inventory/services.py
+Prerequisites: Card 10
+Checklist:
+  [ ] Read receive
+  [ ] Note quantity must be above zero
+Verification: python manage.py test inventory.tests.test_services.ReceiveTests -v 2
+Done when: Tests OK.
+
+CARD 12 - use
+----------------------------------------------------------------
+Purpose: Remove stock for a job; never below zero.
+Files: inventory/services.py
+Prerequisites: Card 11
+Checklist:
+  [ ] Read use
+  [ ] Note overdraw check
+  [ ] Note closed jobs are refused
+Verification: python manage.py test inventory.tests.test_services.UseTests -v 2
+Done when: Tests OK.
+
+CARD 13 - move
+----------------------------------------------------------------
+Purpose: Change the location of the whole record.
+Files: inventory/services.py
+Prerequisites: Card 12
+Checklist:
+  [ ] Read move
+  [ ] Note blank or same location is refused
+Verification: python manage.py test inventory.tests.test_services.MoveTests -v 2
+Done when: Tests OK.
+
+CARD 14 - adjust
+----------------------------------------------------------------
+Purpose: Set a counted quantity with a required reason.
+Files: inventory/services.py
+Prerequisites: Card 13
+Checklist:
+  [ ] Read adjust
+  [ ] Note the stored quantity is the difference
+  [ ] Note no-change is refused
+Verification: python manage.py test inventory.tests.test_services.AdjustTests -v 2
+Done when: Tests OK.
+
+CARD 15 - close_job / low stock / summary
+----------------------------------------------------------------
+Purpose: Close jobs and build report numbers.
+Files: inventory/services.py
+Prerequisites: Card 14
+Checklist:
+  [ ] Read close_job
+  [ ] Read low_stock_items
+  [ ] Read inventory_summary
+  [ ] git commit
+Verification: python manage.py test inventory.tests.test_services -v 2
+Done when: All service tests OK.
+
+================================================================
+PHASE 4 - WEB INTERFACE
+================================================================
+
+CARD 16 - Base template, CSS, login
+----------------------------------------------------------------
+Purpose: Shared page layout and login page.
+Files: templates/inventory/base.html, form.html, templates/registration/login.html, static/inventory/style.css
+Prerequisites: Card 15
+Checklist:
+  [ ] Copy the four files
+  [ ] Note logout is a POST form
+  [ ] Note Admin link shows only for staff
+Verification: python manage.py test inventory.tests.test_views.LoginTests -v 2  (after Card 17)
+Done when: Tests OK.
+
+CARD 17 - URL routes
+----------------------------------------------------------------
+Purpose: Map web addresses to views.
+Files: config/urls.py, inventory/urls.py, inventory/views.py
+Prerequisites: Card 16
+Checklist:
+  [ ] Copy both urls.py files
+  [ ] Copy views.py (needed by urls.py)
+  [ ] Read the route names
+Verification: python manage.py check
+Done when: No issues.
+
+CARD 18 - Item list with search/filter
+----------------------------------------------------------------
+Purpose: Main page (replaces the Inventory tab).
+Files: views.py item_list, item_list.html
+Prerequisites: Card 17
+Checklist:
+  [ ] Copy item_list.html
+  [ ] Read item_list view
+  [ ] Try q, category, status, low filters in browser
+Verification: runserver, open http://127.0.0.1:8000/
+Done when: List and filters work.
+
+CARD 19 - Add/edit item forms
+----------------------------------------------------------------
+Purpose: Create and edit items safely.
+Files: inventory/forms.py, views.py item_add / item_edit
+Prerequisites: Card 18
+Checklist:
+  [ ] Copy forms.py
+  [ ] Read ItemForm and ItemEditForm
+  [ ] Note edit cannot change quantity, location, or ID
+Verification: Add one item in the browser
+Done when: Item appears with an opening balance row.
+
+CARD 20 - Item detail & history
+----------------------------------------------------------------
+Purpose: One item, its buttons, and its history.
+Files: item_detail.html, views.py item_detail
+Prerequisites: Card 19
+Checklist:
+  [ ] Copy item_detail.html
+  [ ] Read item_detail view
+Verification: python manage.py test inventory.tests.test_views.ItemPageTests -v 2
+Done when: Tests OK.
+
+CARD 21 - Action forms (receive/use/move/adjust)
+----------------------------------------------------------------
+Purpose: Web versions of the stock dialogs.
+Files: forms.py action forms, views.py item_action
+Prerequisites: Card 20
+Checklist:
+  [ ] Read ReceiveForm, UseForm, MoveForm, AdjustForm
+  [ ] Read ACTION_FORMS
+  [ ] Read item_action
+  [ ] Try an overdraw; confirm it is refused
+Verification: python manage.py test inventory.tests.test_views.ActionPageTests -v 2
+Done when: Tests OK.
+
+CARD 22 - Jobs list/add/edit/detail/close
+----------------------------------------------------------------
+Purpose: Replaces the Client Jobs tab.
+Files: job_list.html, job_detail.html, forms.py JobForm, job views
+Prerequisites: Card 21
+Checklist:
+  [ ] Copy job templates
+  [ ] Read JobForm
+  [ ] Read job views
+  [ ] Close a job; confirm the prompt
+Verification: python manage.py test inventory.tests.test_views.JobPageTests -v 2
+Done when: Tests OK.
+
+CARD 23 - History page
+----------------------------------------------------------------
+Purpose: Replaces the History tab.
+Files: history.html, views.py history
+Prerequisites: Card 22
+Checklist:
+  [ ] Copy history.html
+  [ ] Read history view
+  [ ] Try text and action filters
+  [ ] git commit
+Verification: python manage.py test inventory.tests.test_views -v 2
+Done when: All view tests OK.
+
+================================================================
+PHASE 5 - DATA & TESTING
+================================================================
+
+CARD 24 - JSON import command
+----------------------------------------------------------------
+Purpose: Copy desktop data into SQLite.
+Files: inventory/management/__init__.py, commands/__init__.py, commands/import_json.py
+Prerequisites: Card 23
+Checklist:
+  [ ] Copy management folder
+  [ ] Copy inventory.json into data/
+  [ ] Remove-Item db.sqlite3
+  [ ] python manage.py migrate
+  [ ] import_json data\inventory.json --dry-run
+  [ ] import_json data\inventory.json
+  [ ] createsuperuser again
+  [ ] Compare quantities with desktop app
+Verification: python manage.py test inventory.tests.test_commands.ImportJsonTests -v 2
+Done when: Counts match and quantities match.
+
+CARD 25 - Full test suite
+----------------------------------------------------------------
+Purpose: Run every automated test.
+Files: inventory/tests/
+Prerequisites: Card 24
+Checklist:
+  [ ] python manage.py test inventory -v 2
+  [ ] Fix any failure before moving on
+Verification: python manage.py test inventory -v 2
+Done when: Ran 44 tests ... OK.
+
+CARD 26 - Manual test checklist
+----------------------------------------------------------------
+Purpose: Check the site by hand.
+Files: None
+Prerequisites: Card 25
+Checklist:
+  [ ] Login and logout
+  [ ] Search and all filters
+  [ ] Add and edit item
+  [ ] Receive, use, move, adjust
+  [ ] Overdraw refused
+  [ ] Add, edit, close job
+  [ ] Use on closed job refused
+  [ ] History filters
+  [ ] Admin transactions read-only
+Verification: Browser
+Done when: Every check passes.
+
+================================================================
+PHASE 6 - DEPLOY
+================================================================
+
+CARD 27 - Production settings via env vars
+----------------------------------------------------------------
+Purpose: Keep secrets out of Git.
+Files: config/settings.py (no change)
+Prerequisites: Card 26
+Checklist:
+  [ ] Read the env var section of settings.py
+  [ ] Generate a secret key
+  [ ] Save the key privately
+Verification: Key is not in any committed file
+Done when: Key saved.
+
+CARD 28 - Push to GitHub
+----------------------------------------------------------------
+Purpose: Put the code online for PythonAnywhere to clone.
+Files: Whole project
+Prerequisites: Card 27
+Checklist:
+  [ ] Create empty GitHub repo inventory_web
+  [ ] git add . / git commit
+  [ ] git branch -M main
+  [ ] git remote add origin ...
+  [ ] git push -u origin main
+Verification: View repo on GitHub
+Done when: Migration file present; db.sqlite3, data/, .venv absent.
+
+CARD 29 - PythonAnywhere deploy (WSGI env vars, static mapping)
+----------------------------------------------------------------
+Purpose: Run the site on the web.
+Files: /var/www/USERNAME_pythonanywhere_com_wsgi.py
+Prerequisites: Card 28
+Checklist:
+  [ ] git clone in Bash console
+  [ ] Create venv in ~/.virtualenvs/inventory-venv
+  [ ] pip install -r requirements.txt
+  [ ] migrate
+  [ ] collectstatic --noinput
+  [ ] createsuperuser
+  [ ] Web tab: Manual configuration, same Python version
+  [ ] Set source code and virtualenv paths
+  [ ] Replace WSGI file (PROJECT_DIR, config.settings, 3 env vars)
+  [ ] Static: /static/ -> /home/USERNAME/inventory_web/staticfiles
+  [ ] Reload
+Verification: Open https://USERNAME.pythonanywhere.com/
+Done when: Styled login page loads; check error log if not.
+
+CARD 30 - Import data on server & go-live
+----------------------------------------------------------------
+Purpose: Load real data on the live site.
+Files: data/inventory.json on server
+Prerequisites: Card 29
+Checklist:
+  [ ] Upload inventory.json to ~/inventory_web/data/
+  [ ] import_json --dry-run
+  [ ] import_json
+  [ ] Spot-check items and History
+Verification: Live site
+Done when: Live data matches desktop app.
+
+CARD 31 - Backups (python manage.py backup_db)
+----------------------------------------------------------------
+Purpose: Protect the live database.
+Files: inventory/management/commands/backup_db.py
+Prerequisites: Card 30
+Checklist:
+  [ ] Run python manage.py backup_db
+  [ ] Download a backup from the Files tab
+  [ ] Add daily Scheduled Task
+  [ ] Write down the restore steps
+Verification: python manage.py test inventory.tests.test_commands.BackupTests -v 2
+Done when: Backup file exists and task is scheduled.
+
