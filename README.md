@@ -15,6 +15,7 @@ Quick start (Windows PowerShell, inside this folder):
     python manage.py runserver
 
 Then open http://127.0.0.1:8000/ and log in.  
-for test, use admin_user and admin_password
+for test, use "admin_user" and "admin_password"
+or clone the repo and create your own superuser as admin
 
 More documentation and user guide are found in docs subdirectory
