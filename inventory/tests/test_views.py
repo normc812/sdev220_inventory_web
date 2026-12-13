@@ -20,6 +20,13 @@ class LoginTests(TestCase):                          # Card 16
 
     def test_login_page_loads(self):
         self.assertEqual(self.client.get(reverse("login")).status_code, 200)
+    
+    def test_login_page_has_splash_screen(self):   # added for card 16, not in original test plan - login page should have splash screen with logo and text
+        response = self.client.get(reverse("login"))
+        self.assertContains(response, 'id="splash"')
+        self.assertContains(response, "BTSllc Consulting Inventory")
+        self.assertContains(response, "Prepared by Norman C. Blizard")
+        self.assertContains(response, "btsllc_logo2.jpg")    
 
 
 class LoggedInTestCase(TestCase):

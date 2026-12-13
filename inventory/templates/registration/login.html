@@ -1,12 +1,27 @@
 {% extends "inventory/base.html" %}
+{% load static %}
 {% comment %}
 ======================================================================
-   registration/login.html - Login page.   Card 16
+   registration/login.html - Login page with a splash screen.   Card 16
    Django's built-in login view looks for this exact file name.
    ======================================================================
 {% endcomment %}
 {% block title %}Log in{% endblock %}
 {% block content %}
+
+{# Splash screen: hidden until the script below shows it (once per tab session). #}
+<div id="splash" class="splash" hidden role="dialog" aria-label="Welcome">
+  <img src="{% static 'inventory/img/btsllc_logo2.jpg' %}" alt="BTS LLC logo" class="splash-logo">
+  <h1>BTSllc Consulting Inventory</h1>
+  <p class="splash-sub">Web App User Manual</p>
+  <p>Django and SQLite version of the SDEV 220 inventory application</p>
+  <p>Prepared by Norman C. Blizard</p>
+  <p>Ivy Tech Community College, SDEV 220 Python Advanced</p>
+  <p>December 2026</p>
+  <p class="splash-src">Source code: github.com/normc812/sdev220_inventory_web</p>
+  <button type="button" id="splash-continue">Continue</button>
+</div>
+
 <h1>Log in</h1>
 <form method="post" class="form">
   {% csrf_token %}
@@ -15,6 +30,31 @@
   <input type="hidden" name="next" value="{{ next }}">
   <button type="submit">Log in</button>
 </form>
+
+<script>
+(function () {
+  var splash = document.getElementById("splash");
+  if (!splash) return;
+  try { if (sessionStorage.getItem("splashSeen")) return; } catch (e) {}
+
+  splash.hidden = false;
+  var closed = false;
+  function close() {
+    if (closed) return;
+    closed = true;
+    try { sessionStorage.setItem("splashSeen", "1"); } catch (e) {}
+    splash.classList.add("fade");
+    setTimeout(function () { splash.hidden = true; }, 600);
+  }
+  splash.addEventListener("click", close);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" || e.key === "Enter") close();
+  });
+  setTimeout(close, 4000);
+  document.getElementById("splash-continue").focus();
+})();
+</script>
+
 <script>
 (function () {
   var input = document.getElementById("id_password");
