@@ -9,7 +9,7 @@
 {% block title %}Log in{% endblock %}
 {% block content %}
 
-{# Splash screen: hidden until the script below shows it (once per tab session). #}
+{# Splash screen: hidden until the script below shows it. #}
 <div id="splash" class="splash" hidden role="dialog" aria-label="Welcome">
   <img src="{% static 'inventory/img/btsllc_logo2.jpg' %}" alt="BTS LLC logo" class="splash-logo">
   <h1>BTSllc Consulting Inventory</h1>
@@ -31,18 +31,17 @@
   <button type="submit">Log in</button>
 </form>
 
+{# Splash script: shows the splash on every load of this page. #}
 <script>
 (function () {
   var splash = document.getElementById("splash");
   if (!splash) return;
-  try { if (sessionStorage.getItem("splashSeen")) return; } catch (e) {}
 
   splash.hidden = false;
   var closed = false;
   function close() {
     if (closed) return;
     closed = true;
-    try { sessionStorage.setItem("splashSeen", "1"); } catch (e) {}
     splash.classList.add("fade");
     setTimeout(function () { splash.hidden = true; }, 600);
   }
@@ -55,6 +54,7 @@
 })();
 </script>
 
+{# Password show/hide toggle #}
 <script>
 (function () {
   var input = document.getElementById("id_password");

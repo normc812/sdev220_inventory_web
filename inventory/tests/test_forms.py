@@ -275,4 +275,39 @@ class WholeNumberStockFormTests(TestCase):
             with self.subTest(counted_quantity=bad):
                 form = AdjustForm(data={"counted_quantity": bad, "reason": "Count"})
                 self.assertFalse(form.is_valid())
-                self.assertIn("counted_quantity", form.errors)                
+                self.assertIn("counted_quantity", form.errors)   
+    
+class ReorderPointWholeNumberTests(TestCase):
+    def setUp(self):
+        self.item = InventoryItem.objects.create(
+            item_id="P-001", name="Bolt", quantity=10, reorder_point=5)
+
+    def _edit_data(self, reorder):
+        return {"item_id": "P-001", "name": "Bolt", "category": "part",
+                "unit": "each", "status": "available",
+                "reorder_point": reorder, "notes": ""}
+
+    def test_edit_rejects_decimal(self):
+        form = ItemEditForm(self._edit_data("2.5"), instance=self.item)
+        self.assertFalse(form.is_valid())
+        self.assertIn("reorder_point", form.errors)
+
+    def test_edit_rejects_negative(self):
+        form = ItemEditForm(self._edit_data("-1"), instance=self.item)
+        self.assertIn("reorder_point", form.errors)
+
+    def test_edit_accepts_whole_number(self):
+        form = ItemEditForm(self._edit_data("8"), instance=self.item)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().reorder_point, 8)
+
+    def test_edit_form_shows_whole_number_for_stored_decimal(self):
+        self.item.refresh_from_db()           # now Decimal("5.00")
+        form = ItemEditForm(instance=self.item)
+        self.assertEqual(form.initial["reorder_point"], 5)
+
+    def test_add_form_rejects_decimal(self):
+        form = ItemForm({"item_id": "P-002", "name": "Nut", "category": "part",
+                         "quantity": "3", "unit": "each", "status": "available",
+                         "reorder_point": "1.5"})
+        self.assertIn("reorder_point", form.errors)                             

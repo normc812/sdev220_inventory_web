@@ -9,3 +9,4 @@ backups/
 desktop.ini
 .env
 ~$*.docx
+docs/*secret*

@@ -78,7 +78,13 @@ def _job_field():
         label="Client job (optional)",
         empty_label="-- no job --",
     )
-
+def _reorder_field():
+    """Reorder point as a whole number, 0 or more (0 = no warning)."""
+    return forms.IntegerField(
+        label="Reorder point", min_value=0, initial=0,
+        help_text="Whole number, 0 or more. Warn when quantity falls to this level. 0 = no warning.",
+    )
+    
 def _clean_unique_item_id(raw_value, instance=None):  # added helper function to avoid code duplication
     """Trim the Item ID and reject blanks and case-insensitive duplicates."""
     item_id = (raw_value or "").strip()
@@ -99,11 +105,12 @@ class ItemForm(forms.ModelForm):
     """Add a NEW item. Quantity here is the starting (opening) quantity."""
 
     location = LocationField(label="Location")
-    
+
     quantity = forms.IntegerField(
         label="Opening quantity", min_value=1,
         help_text="Whole number, 1 or more",
     )
+    reorder_point = _reorder_field()
 
     class Meta:
         model = InventoryItem
@@ -113,8 +120,8 @@ class ItemForm(forms.ModelForm):
 
     def clean_item_id(self):
         return _clean_unique_item_id(self.cleaned_data["item_id"], self.instance)
-    
-class ItemEditForm(forms.ModelForm):  # modified to permit editing of item_id
+        
+class ItemEditForm(forms.ModelForm):
     """
     Edit descriptive details of an EXISTING item, including its Item ID.
 
@@ -123,11 +130,20 @@ class ItemEditForm(forms.ModelForm):  # modified to permit editing of item_id
     History links use the hidden database id, so changing Item ID is safe.
     """
 
+    reorder_point = _reorder_field()
+
     class Meta:
         model = InventoryItem
         fields = ["item_id", "name", "category", "unit", "serial_number",
                   "status", "reorder_point", "notes"]
         widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The database stores 5.00; show 5 so the whole-number box accepts it.
+        value = self.initial.get("reorder_point")
+        if value is not None and value == int(value):
+            self.initial["reorder_point"] = int(value)
 
     def clean_item_id(self):
         return _clean_unique_item_id(self.cleaned_data["item_id"], self.instance)
