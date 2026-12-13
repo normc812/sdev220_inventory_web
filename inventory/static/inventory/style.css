@@ -96,3 +96,18 @@ details.help ul { margin: 0.4rem 0 0.6rem 1rem; }
 .splash button { margin-top: 28px; padding: 8px 24px; }
 @media (prefers-reduced-motion: reduce) { .splash { transition: none; } }
 @media print { .splash { display: none; } }
+
+
+/* Scrollable tables: the box scrolls, the header row stays visible */
+.table-scroll {
+  overflow: auto;
+  max-height: max(300px, calc(100vh - 260px));
+  border: 1px solid #ccd3dc;
+  margin: 10px 0 18px;
+}
+.table-scroll table { margin: 0; }
+.table-scroll th {
+  position: sticky; top: 0; z-index: 1;
+  box-shadow: 0 1px 0 #ccd3dc;
+}
+@media print { .table-scroll { max-height: none; overflow: visible; } }

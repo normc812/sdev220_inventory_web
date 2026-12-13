@@ -19,6 +19,7 @@
   <a href="{% url 'history' %}">Clear</a>
 </form>
 
+<div class="table-scroll">
 <table>
   <tr><th>When</th><th>Action</th><th>Item</th><th class="num">Qty</th><th>From</th><th>To</th><th>Job</th><th>Notes</th></tr>
   {% for t in rows %}
@@ -36,5 +37,7 @@
   <tr><td colspan="8">No transactions.</td></tr>
   {% endfor %}
 </table>
+</div>
+
 <p class="note">Showing up to the {{ limit }} most recent entries.</p>
 {% endblock %}

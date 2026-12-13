@@ -37,6 +37,7 @@
   <a href="{% url 'item_add' %}" class="button right">+ Add item</a>
 </form>
 
+<div class="table-scroll">
 <table>
   <tr><th>ID</th><th>Name</th><th>Category</th><th class="num">Qty</th><th>Unit</th>
       <th>Location</th><th>Status</th></tr>
@@ -55,4 +56,5 @@
   <tr><td colspan="7">No items found.</td></tr>
   {% endfor %}
 </table>
+</div>
 {% endblock %}
