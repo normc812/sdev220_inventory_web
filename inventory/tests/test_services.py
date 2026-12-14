@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     test_services.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Tests for the receive, use, move and adjust business rules.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/tests/test_services.py
+# ======================================================================
+
 """Business-rule tests.   Cards 09-15"""
 
 from decimal import Decimal

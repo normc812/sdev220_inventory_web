@@ -1,3 +1,12 @@
+# ======================================================================
+# File:     forms.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Web forms for items, stock actions, jobs and restore, with their
+#           validation.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/forms.py
+# ======================================================================
+
 """
 inventory/forms.py - Web forms.   Implemented Trello Cards 19, 21, 22
 

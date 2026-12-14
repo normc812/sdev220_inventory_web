@@ -1,18 +1,39 @@
 {% extends "inventory/base.html" %}
+{% comment %}
+======================================================================
+File:     import.html
+Author:   N Blizard with AI assistance
+Purpose:  Restore page for uploading a backup file.
+Date:     12/14/26
+GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/templates/inventory/import.html
+======================================================================
+{% endcomment %}
+
+{# Browser tab title for the Restore page. #}
 {% block title %}Restore from backup{% endblock %}
+
 {% block content %}
 <h1>Restore from backup</h1>
+
+{# Warning banner: restoring is destructive, so the page says so before the form. #}
+{# class "msg warning" gives it the orange message style from style.css. #}
 <p class="msg warning">
   This replaces <strong>all</strong> current items, jobs and history with the
   file you upload. Your current data is saved to the <code>backups</code> folder
   first. Use the .json file from Export &gt; Everything, or the .zip from
   Export &gt; Everything with CSV.
 </p>
+
+{# enctype="multipart/form-data" is required, or the browser will not send the uploaded file. #}
 <form method="post" enctype="multipart/form-data" class="form">
+  {# csrf_token is required on every POST form; it blocks forged submissions. #}
   {% csrf_token %}
+  {# RestoreForm fields: the backup file (up to 5 MB) and the confirmation checkbox. #}
   {{ form.as_p }}
+  {# Buttons side by side. #}
   <div class="actions">
     <button type="submit">Restore</button>
+    {# Cancel returns to the Inventory page without uploading anything. #}
     <a class="button" href="{% url 'item_list' %}">Cancel</a>
   </div>
 </form>

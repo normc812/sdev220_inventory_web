@@ -1,43 +1,59 @@
 {% load static %}
 {% comment %}
 ======================================================================
-   base.html - Shared page layout.   Card 16
-   Every other page "extends" this one and fills in {% block content %}.
-   The navigation bar replaces the Tkinter tabs.
-   ======================================================================
+File:     base.html
+Author:   N Blizard with AI assistance
+Purpose:  Shared page layout: logo, navigation bar and message area.
+Date:     12/14/26
+GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/templates/inventory/form.html
+======================================================================
 {% endcomment %}
+{# Document type and language: tells the browser this is HTML5 in English. #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  {# Character set: lets the page show accented letters and symbols correctly. #}
   <meta charset="utf-8">
+  {# Mobile scaling: page width follows the device width instead of zooming out. #}
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# Tab title: each page can replace it by filling in {% block title %}. #}
   <title>{% block title %}Consulting Inventory_Web App{% endblock %}</title>
+  {# Site-wide styles (tables, buttons, splash screen), found by the static-files system. #}
   <link rel="stylesheet" href="{% static 'inventory/style.css' %}">
+  {# Browser tab icon: reuses the company logo. #}
   <link rel="icon" href="{% static 'inventory/img/btsllc_logo2.jpg' %}">
 </head>
 <body>
+  {# Logo banner across the top of every page. #}
   <header class="site-header">
-  <img src="{% static 'inventory/img/btsllc_logo2.jpg' %}" alt="BTS LLC logo" class="logo">
-</header>
+    <img src="{% static 'inventory/img/btsllc_logo2.jpg' %}" alt="BTS LLC logo" class="logo">
+  </header>
 
-    <nav>
+  {# Navigation bar: the web app's replacement for the desktop app's tabs. #}
+  <nav>
     <span class="brand">Consulting Inventory_Web App</span>
+
+    {# Menu items appear only after login. #}
     {% if user.is_authenticated %}
       <a href="{% url 'item_list' %}">Inventory</a>
       <a href="{% url 'job_list' %}">Client Jobs</a>
       <a href="{% url 'history' %}">History</a>
       <a href="{% url 'help' %}">Help</a>
+
+      {# Admin and Restore links are shown to staff accounts only. #}
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
       {% if user.is_staff %}<a href="{% url 'import_data' %}">Restore</a>{% endif %}
 
       {# Export: a GET form, because downloading does not change any data. #}
       <form method="get" action="{% url 'export_data' %}" class="export">
+        {# Which data to download. #}
         <select name="data" aria-label="Data to export">
           <option value="all">Everything</option>
           <option value="items">Inventory items</option>
           <option value="jobs">Client jobs</option>
           <option value="history">History</option>
         </select>
+        {# File type for the download. #}
         <select name="format" aria-label="File format">
           <option value="csv">CSV</option>
           <option value="json">JSON</option>
@@ -47,18 +63,21 @@
 
       {# Logging out must be a POST form (a plain link no longer works). #}
       <form method="post" action="{% url 'logout' %}" class="logout">
+        {# Security token Django requires on every POST form. #}
         {% csrf_token %}
         <button type="submit">Log out {{ user.username }}</button>
       </form>
     {% endif %}
   </nav>
 
+  {# Main page area: messages first, then the content of whichever page extends this one. #}
   <main>
     {# One-time messages such as "Added P-001" from messages.success(). #}
     {% for message in messages %}
       <p class="msg {{ message.tags }}">{{ message }}</p>
     {% endfor %}
 
+    {# Each page (inventory list, history, login ...) fills in this block. #}
     {% block content %}{% endblock %}
   </main>
 </body>

@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     wsgi.py
+# Author:   N Blizard with AI assistance
+# Purpose:  WSGI entry point that PythonAnywhere uses to serve the site.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/config/wsgi.py
+# ======================================================================
+
 """
 wsgi.py - Entry point a web server uses to run Django.   Card 29
 

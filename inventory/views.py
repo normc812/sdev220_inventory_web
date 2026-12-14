@@ -1,3 +1,12 @@
+# ======================================================================
+# File:     views.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Page logic: lists, details, forms, stock actions, history,
+#           export and restore.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/views.py
+# ======================================================================
+
 """
 inventory/views.py - Page handlers.   Implemented Trello Cards 18-23
 

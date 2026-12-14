@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     test_export.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Tests for the CSV and JSON export downloads.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/tests/test_export.py
+# ======================================================================
+
 """Export tests: CSV / JSON downloads and their time-stamped file names."""
 
 import io

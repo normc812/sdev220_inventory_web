@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     test_commands.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Tests for the backup and import management commands.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/tests/test_commands.py
+# ======================================================================
+
 """Management command tests.   Cards 24, 31"""
 
 import json

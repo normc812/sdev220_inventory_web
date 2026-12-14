@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     models.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Defines the database tables for items, client jobs and history.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/models.py
+# ======================================================================
+
 """
 inventory/models.py - The data model (database tables).   Cards 05, 06, 07
 

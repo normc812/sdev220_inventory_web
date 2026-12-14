@@ -1,50 +1,72 @@
 {% extends "inventory/base.html" %}
 {% comment %}
 ======================================================================
-   item_detail.html - One item, its action buttons, and its history.  Card 20
-   ======================================================================
+File:     item_detail.html
+Author:   N Blizard with AI assistance
+Purpose:  Detail page for one item, with its stock actions and history.
+Date:     12/14/26
+GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/templates/inventory/item_detail.html
+======================================================================
 {% endcomment %}
+
+{# Browser tab title: the item's ID and name, from the model's __str__. #}
 {% block title %}{{ item }}{% endblock %}
+
 {% block content %}
 <h1>{{ item }}</h1>
 
+{# Summary table: label/value pairs, two pairs per row. class "details" sets the label column width. #}
 <table class="details">
+  {# get_..._display shows the readable label instead of the stored value. #}
   <tr><th>Category</th><td>{{ item.get_category_display }}</td>
       <th>Status</th><td>{{ item.get_status_display }}</td></tr>
+  {# floatformat:"-2" shows 10 instead of 10.00 but keeps 2.5; default shows a placeholder when empty. #}
   <tr><th>Quantity</th><td>{{ item.quantity|floatformat:"-2" }} {{ item.unit }}</td>
       <th>Location</th><td>{{ item.location|default:"(none)" }}</td></tr>
   <tr><th>Serial no.</th><td>{{ item.serial_number|default:"-" }}</td>
       <th>Reorder at</th><td>{{ item.reorder_point|floatformat:"-2" }}</td></tr>
+  {# colspan="3" lets the notes use the rest of the row; linebreaksbr keeps typed line breaks. #}
   <tr><th>Notes</th><td colspan="3">{{ item.notes|linebreaksbr }}</td></tr>
 </table>
 
+{# Low-stock warning: is_low_stock is a property on the model. #}
 {% if item.is_low_stock %}
   <p class="msg warning">Stock is at or below the reorder point.</p>
 {% endif %}
 
+{# Action buttons: each stock action opens its own form. #}
 <p class="actions">
   <a class="button" href="{% url 'item_action' item.pk 'receive' %}">Receive</a>
   <a class="button" href="{% url 'item_action' item.pk 'use' %}">Use</a>
   <a class="button" href="{% url 'item_action' item.pk 'move' %}">Move</a>
   <a class="button" href="{% url 'item_action' item.pk 'adjust' %}">Adjust count</a>
+  {# Edit changes descriptive details only. #}
   <a href="{% url 'item_edit' item.pk %}">Edit details</a>
 </p>
 
+{# This item's own transaction history, supplied by the view as "history". #}
 <h2>History</h2>
+{# Scroll box: its own scrollbar, with the header row staying visible (see .table-scroll in style.css). #}
+<div class="table-scroll">
 <table>
+  {# Column headings; class "num" right-aligns the Qty column. #}
   <tr><th>When</th><th>Action</th><th class="num">Qty</th><th>From</th><th>To</th><th>Job</th><th>Notes</th></tr>
   {% for t in history %}
   <tr>
+    {# Date and time as year-month-day hours:minutes. #}
     <td>{{ t.timestamp|date:"Y-m-d H:i" }}</td>
     <td>{{ t.get_action_display }}</td>
     <td class="num">{{ t.quantity|floatformat:"-2" }}</td>
     <td>{{ t.from_location }}</td>
     <td>{{ t.to_location }}</td>
+    {# Job ID linked to the job page; the cell stays empty when no job was charged. #}
     <td>{% if t.job %}<a href="{% url 'job_detail' t.job.pk %}">{{ t.job.job_id }}</a>{% endif %}</td>
     <td>{{ t.notes }}</td>
   </tr>
+  {# Shown for a new item with no history; colspan 7 spans all seven columns. #}
   {% empty %}
   <tr><td colspan="7">No transactions yet.</td></tr>
   {% endfor %}
 </table>
+</div>
 {% endblock %}

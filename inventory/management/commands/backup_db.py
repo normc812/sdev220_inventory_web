@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     backup_db.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Custom command that saves a backup copy of the database.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/management/commands/backup_db.py
+# ======================================================================
+
 """
 backup_db - Make a dated copy of the SQLite database.   Card 31
 

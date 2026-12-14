@@ -1,3 +1,12 @@
+# ======================================================================
+# File:     services.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Business rules for stock changes: receive, use, move and adjust,
+#           with history records.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/services.py
+# ======================================================================
+
 """
 inventory/services.py - Business rules.   Cards 09-15
 

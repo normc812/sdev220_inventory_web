@@ -1,43 +1,70 @@
 {% extends "inventory/base.html" %}
 {% comment %}
 ======================================================================
+File:     history.html
+Author:   N Blizard with AI assistance
+Purpose:  History page listing every transaction, newest first, with
+          filters.
+Date:     12/14/26
+GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/templates/inventory/history.html
+======================================================================
+{% endcomment %}
+
+{% comment %}
+======================================================================
    history.html - History tab: every transaction, newest first.   Card 23
    ======================================================================
 {% endcomment %}
+
 {% block content %}
 <h1>History</h1>
 
+{# Filter bar: method="get" puts the choices in the address bar, so a filtered view can be bookmarked. #}
 <form method="get" class="filters">
+  {# Free-text search; the view matches it against item, job and notes. "q" refills the box after filtering. #}
   <input name="q" value="{{ q }}" placeholder="Item, job, or notes">
+  {# Action drop-down: the view supplies (value, label) pairs such as receive, use, move, adjust. #}
   <select name="action">
     <option value="">All actions</option>
     {% for value, label in actions %}
+      {# "selected" keeps the previously chosen action showing after the page reloads. #}
       <option value="{{ value }}" {% if value == action %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
   <button type="submit">Filter</button>
+  {# Clear: reloads the page with no filters. #}
   <a href="{% url 'history' %}">Clear</a>
 </form>
 
+{# Scroll box: the table gets its own scrollbar and a header row that stays visible (see .table-scroll in style.css). #}
 <div class="table-scroll">
 <table>
+  {# Column headings; class "num" right-aligns the Qty column. #}
   <tr><th>When</th><th>Action</th><th>Item</th><th class="num">Qty</th><th>From</th><th>To</th><th>Job</th><th>Notes</th></tr>
+  {# One row per transaction; "rows" comes from the view, newest first. #}
   {% for t in rows %}
   <tr>
+    {# Date and time as year-month-day hours:minutes. #}
     <td>{{ t.timestamp|date:"Y-m-d H:i" }}</td>
+    {# Human-readable action name, such as "Receive". #}
     <td>{{ t.get_action_display }}</td>
+    {# Item ID, linked to that item's detail page. #}
     <td><a href="{% url 'item_detail' t.item.pk %}">{{ t.item.item_id }}</a></td>
+    {# floatformat:"-2" shows 10 instead of 10.00 but keeps 2.5. #}
     <td class="num">{{ t.quantity|floatformat:"-2" }}</td>
     <td>{{ t.from_location }}</td>
     <td>{{ t.to_location }}</td>
+    {# Job ID, linked to the job page; the cell stays empty when no job was charged. #}
     <td>{% if t.job %}<a href="{% url 'job_detail' t.job.pk %}">{{ t.job.job_id }}</a>{% endif %}</td>
     <td>{{ t.notes }}</td>
   </tr>
+  {# Shown when no transactions match; colspan 8 spans all eight columns. #}
   {% empty %}
   <tr><td colspan="8">No transactions.</td></tr>
   {% endfor %}
 </table>
 </div>
 
+{# "limit" is the maximum number of rows the view fetches; older entries are not shown. #}
 <p class="note">Showing up to the {{ limit }} most recent entries.</p>
 {% endblock %}

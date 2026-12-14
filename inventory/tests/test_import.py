@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     test_import.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Tests for restoring data from backup files.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/tests/test_import.py
+# ======================================================================
+
 """Restore tests: round trips, bad files, rollback, safety copy, permissions."""
 
 import json

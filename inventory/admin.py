@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     admin.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Registers items, jobs and history in the Django admin site.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/admin.py
+# ======================================================================
+
 """
 inventory/admin.py - Django admin screens.   Card 08
 

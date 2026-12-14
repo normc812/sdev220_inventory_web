@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     exports.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Builds the CSV and JSON downloads for items, jobs and history.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/exports.py
+# ======================================================================
+
 """
 inventory/exports.py - Build a CSV or JSON download of the database.
 

@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     helpers.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Shared helper code that creates sample data for the tests.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/tests/helpers.py
+# ======================================================================
+
 """Shared sample data for the tests."""
 
 from decimal import Decimal

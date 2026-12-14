@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     import_json.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Custom command that imports the old desktop app's JSON data.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/management/commands/import_json.py
+# ======================================================================
+
 """
 import_json - Copy the Tkinter app's data/inventory.json into the database.  Card 24
 

@@ -1,3 +1,12 @@
+# ======================================================================
+# File:     test_forms.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Tests for form validation: item IDs, whole-number quantities and
+#           reorder points.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/tests/test_forms.py
+# ======================================================================
+
 """
 Item form tests.   Card 19
 

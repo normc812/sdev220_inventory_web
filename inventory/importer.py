@@ -1,3 +1,12 @@
+# ======================================================================
+# File:     importer.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Reads backup files (.json or .zip of CSVs) and restores the
+#           data.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/importer.py
+# ======================================================================
+
 """
 inventory/importer.py - Restore the database from an exported backup.
 

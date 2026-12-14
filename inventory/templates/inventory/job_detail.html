@@ -1,49 +1,72 @@
 {% extends "inventory/base.html" %}
 {% comment %}
 ======================================================================
-   job_detail.html - One job and all inventory activity charged to it. Card 22
-   ======================================================================
+File:     job_detail.html
+Author:   N Blizard with AI assistance
+Purpose:  Detail page for one job and all inventory activity charged to it.
+Date:     12/14/26
+GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/templates/inventory/job_detail.html
+======================================================================
 {% endcomment %}
+
+{# Browser tab title: the job's ID and name, from the model's __str__. #}
 {% block title %}{{ job }}{% endblock %}
+
 {% block content %}
 <h1>{{ job }}</h1>
 
+{# Summary table: label/value pairs, two pairs per row. class "details" sets the label column width. #}
 <table class="details">
+  {# get_status_display shows the readable label; default shows "-" when a field is empty. #}
   <tr><th>Status</th><td>{{ job.get_status_display }}</td>
       <th>Site</th><td>{{ job.site_location|default:"-" }}</td></tr>
   <tr><th>Contact</th><td>{{ job.contact_name|default:"-" }}</td>
       <th>Phone / email</th><td>{{ job.contact_info|default:"-" }}</td></tr>
+  {# colspan="3" lets the text use the rest of the row; linebreaksbr keeps typed line breaks. #}
   <tr><th>Description</th><td colspan="3">{{ job.description|linebreaksbr }}</td></tr>
   <tr><th>Notes</th><td colspan="3">{{ job.notes|linebreaksbr }}</td></tr>
 </table>
 
+{# Job actions: edit is a plain link; close is a form because it changes data. #}
 <p class="actions">
   <a href="{% url 'job_edit' job.pk %}">Edit job</a>
+  {# The Close button is hidden once the job is already closed (is_closed is a property on the model). #}
   {% if not job.is_closed %}
     {# Closing changes data, so it is a POST form with a confirmation prompt. #}
+    {# class "inline" keeps the form on the same line as the Edit link. #}
     <form method="post" action="{% url 'job_close' job.pk %}" class="inline"
           onsubmit="return confirm('Close job {{ job.job_id }}?');">
+      {# csrf_token is required on every POST form; it blocks forged submissions. #}
       {% csrf_token %}
       <button type="submit">Close job</button>
     </form>
   {% endif %}
 </p>
 
+{# Every transaction charged to this job; "history" comes from the view. #}
 <h2>Inventory activity for this job</h2>
+{# Scroll box: its own scrollbar, with the header row staying visible (see .table-scroll in style.css). #}
+<div class="table-scroll">
 <table>
+  {# Column headings; class "num" right-aligns the Qty column. #}
   <tr><th>When</th><th>Action</th><th>Item</th><th class="num">Qty</th><th>From</th><th>To</th><th>Notes</th></tr>
   {% for t in history %}
   <tr>
+    {# Date and time as year-month-day hours:minutes. #}
     <td>{{ t.timestamp|date:"Y-m-d H:i" }}</td>
     <td>{{ t.get_action_display }}</td>
+    {# Item shown as ID and name, linked to that item's detail page. #}
     <td><a href="{% url 'item_detail' t.item.pk %}">{{ t.item }}</a></td>
+    {# floatformat:"-2" shows 10 instead of 10.00 but keeps 2.5. #}
     <td class="num">{{ t.quantity|floatformat:"-2" }}</td>
     <td>{{ t.from_location }}</td>
     <td>{{ t.to_location }}</td>
     <td>{{ t.notes }}</td>
   </tr>
+  {# Shown when nothing has been charged to the job; colspan 7 spans all seven columns. #}
   {% empty %}
   <tr><td colspan="7">No inventory activity for this job yet.</td></tr>
   {% endfor %}
 </table>
+</div>
 {% endblock %}

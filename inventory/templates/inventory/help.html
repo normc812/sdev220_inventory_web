@@ -1,38 +1,53 @@
 {% extends "inventory/base.html" %}
+{% comment %}
+======================================================================
+File:     help.html
+Author:   N Blizard with AI assistance
+Purpose:  Help page with short instructions for using the app.
+Date:     12/14/26
+GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/templates/inventory/help.html
+======================================================================
+{% endcomment %}
+
+{# Browser tab title for the Help page. #}
 {% block title %}Help - Consulting Inventory{% endblock %}
 
 {% block content %}
 <h1>Quick reference</h1>
 <p>Click a heading to open or close it.</p>
 
+{# Each section below is a collapsible <details> box; the "open" attribute makes the first one start expanded. #}
+
+{# Section 1: the Inventory page. #}
 <details class="help" open>
   <summary>Inventory</summary>
   <ul>
-    <li>The Inventory page lists every item. </li>    
+    <li>The Inventory page lists every item.</li>
     <li>Use the search box to match ID, name, location or serial number.</li>
-    <li>Filter by category or status, </li>
-    <li>or tick the low-stock option to see them @ reorder point.</li>
+    <li>Filter by category or status, or tick the low-stock option to see items at or below their reorder point.</li>
     <li>Click an item to see its details and full history.</li>
   </ul>
 </details>
 
+{# Section 2: adding and editing items; rules match the form validation in forms.py. #}
 <details class="help">
   <summary>Add or edit an item</summary>
   <ul>
-    <li><strong>Add item</strong>: the Item ID must be unique. </li>    
+    <li><strong>Add item</strong>: the Item ID must be unique.</li>
     <li>Opening quantity must be a whole number, 1 or more.</li>
     <li>Location is chosen from a drop-down list.</li>
     <li>Unit is a description only (each, box, ft).</li>
-    <li><strong>Edit</strong> changes descriptive details only. </li>    
+    <li><strong>Edit</strong> changes descriptive details only.</li>
     <li>Quantity and location change only through the stock actions, so history stays complete.</li>
   </ul>
 </details>
 
+{# Section 3: the four stock actions, each recorded as a history entry by services.py. #}
 <details class="help">
   <summary>Stock actions</summary>
   <ul>
     <li><strong>Receive</strong>: add stock that arrived.</li>
-    <li><strong>Use</strong>: remove stock, optionally charging it to an open client job. 
+    <li><strong>Use</strong>: remove stock, optionally charging it to an open client job.</li>
     <li>You cannot use more than is on hand.</li>
     <li><strong>Move</strong>: change an item's location.</li>
     <li><strong>Adjust</strong>: enter the counted quantity after a physical count, with a reason.</li>
@@ -40,16 +55,18 @@
   </ul>
 </details>
 
+{# Section 4: client jobs. #}
 <details class="help">
   <summary>Client jobs</summary>
   <ul>
     <li>Add a job with a unique Job ID, client, contact and site.</li>
     <li>Open a job to see the items used on it.</li>
-    <li>Close a job when the work is finished. </li>
+    <li>Close a job when the work is finished.</li>
     <li>Closed jobs no longer appear in the Use form's job list.</li>
   </ul>
 </details>
 
+{# Section 5: the History page. #}
 <details class="help">
   <summary>History</summary>
   <ul>
@@ -58,15 +75,17 @@
   </ul>
 </details>
 
+{# Section 6: the Export control in the top bar and the staff-only Restore page. #}
 <details class="help">
   <summary>Export and restore</summary>
   <ul>
     <li><strong>Export</strong> (top bar): choose what to download (everything, items, jobs or history) and the format (CSV or JSON).</li>
-    <li><strong>Restore</strong> (staff only): upload a JSON or ZIP backup. </li>    
-    <li> WARNING: his replaces all current data, and the previous data is saved to a safety copy first.</li>
+    <li><strong>Restore</strong> (staff only): upload a JSON or ZIP backup.</li>
+    <li>WARNING: this replaces current data, and the previous data is saved to a safety copy first.</li>
   </ul>
 </details>
 
+{# Section 7: account basics; users are created and passwords reset in the Admin site. #}
 <details class="help">
   <summary>Accounts</summary>
   <ul>

@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     test_views.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Tests for the web pages, login and permissions.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/tests/test_views.py
+# ======================================================================
+
 """Web page tests.   Cards 16-23"""
 
 from decimal import Decimal

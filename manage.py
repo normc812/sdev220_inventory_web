@@ -1,4 +1,13 @@
 #!/usr/bin/env python
+# ======================================================================
+# File:     manage.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Django command-line entry point for running the server,
+#           migrations and tests.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/manage.py
+# ======================================================================
+
 """Django's command-line utility for administrative tasks."""
 import os
 import sys

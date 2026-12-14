@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     urls.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Web address routes for the inventory pages and stock actions.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/urls.py
+# ======================================================================
+
 """
 inventory/urls.py - Web addresses for the inventory app.   Card 17
 

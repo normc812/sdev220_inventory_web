@@ -1,3 +1,11 @@
+# ======================================================================
+# File:     test_models.py
+# Author:   N Blizard with AI assistance
+# Purpose:  Tests for the item, job and history models.
+# Date:     12/14/26
+# GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/tests/test_models.py
+# ======================================================================
+
 """Model tests.   Cards 05, 06, 07"""
 
 from decimal import Decimal

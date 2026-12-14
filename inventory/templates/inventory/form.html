@@ -1,25 +1,43 @@
 {% extends "inventory/base.html" %}
 {% comment %}
 ======================================================================
+File:     form.html
+Author:   N Blizard with AI assistance
+Purpose:  Shared page for the add and edit forms.
+Date:     12/14/26
+GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/templates/inventory/form.html
+======================================================================
+{% endcomment %}
+
+{% comment %}
+======================================================================
    form.html - ONE template for every form page.   Cards 19, 21, 22
    Used by: Add item, Edit item, Receive, Use, Move, Adjust, Add/Edit job.
    ======================================================================
 {% endcomment %}
+{# Page title in the browser tab; the view supplies "title" (for example "Add item"). #}
 {% block title %}{{ title }}{% endblock %}
+
 {% block content %}
+{# Same title as a heading on the page. #}
 <h1>{{ title }}</h1>
 
+{# "item" is passed in only for existing-item pages (Receive, Use, Move, Adjust, Edit). #}
 {% if item %}
   {# On stock-action pages, show what is on hand right now. #}
+  {# floatformat:"-2" shows 10 instead of 10.00 but keeps 2.5; default shows a placeholder if blank. #}
   <p class="current">On hand: <strong>{{ item.quantity|floatformat:"-2" }} {{ item.unit }}</strong>
      at {{ item.location|default:"(no location)" }}</p>
 {% endif %}
 
+{# One form template serves every add, edit and stock-action page; the view chooses the form. #}
 <form method="post" class="form">
   {# csrf_token is required on every POST form; it blocks forged submissions. #}
   {% csrf_token %}
+  {# Draws every field as a labeled paragraph, with any error messages and help text. #}
   {{ form.as_p }}
   <button type="submit">Save</button>
+  {# Cancel goes to the page the view names in cancel_url; if none, back one page in the browser. #}
   <a href="{{ cancel_url|default:'javascript:history.back()' }}">Cancel</a>
 </form>
 {% endblock %}

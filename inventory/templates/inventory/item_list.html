@@ -1,14 +1,27 @@
 {% extends "inventory/base.html" %}
 {% comment %}
 ======================================================================
+File:     item_list.html
+Author:   N Blizard with AI assistance
+Purpose:  Inventory page with summary counts, filters and the item table.
+Date:     12/14/26
+GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/templates/inventory/item_list.html
+======================================================================
+{% endcomment %}
+
+{% comment %}
+======================================================================
    item_list.html - Inventory tab.   Card 18
    Summary counts, search/filter bar, and the item table.
    Low-stock rows are highlighted.
    ======================================================================
 {% endcomment %}
+
 {% block content %}
 <h1>Inventory</h1>
 
+{# Summary strip: counts calculated by the view and passed in as "summary". #}
+{# The low stock and open jobs counts are links that open the matching filtered list. #}
 <div class="summary">
   <span><strong>{{ summary.item_count }}</strong> items</span>
   <a href="?low=1"><strong>{{ summary.low_stock_count }}</strong> low stock</a>
@@ -18,33 +31,46 @@
 
 {# method="get" puts the filters in the address bar, so results can be bookmarked. #}
 <form method="get" class="filters">
+  {# Free-text search across ID, name, location and serial number; "q" refills the box after filtering. #}
   <input name="q" value="{{ q }}" placeholder="Search ID, name, location, serial">
+  {# Category drop-down: the view supplies (value, label) pairs. #}
   <select name="category">
     <option value="">All categories</option>
     {% for value, label in categories %}
+      {# "selected" keeps the previous choice showing after the page reloads. #}
       <option value="{{ value }}" {% if value == category %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
+  {# Status drop-down, built the same way as the category one. #}
   <select name="status">
     <option value="">All statuses</option>
     {% for value, label in statuses %}
       <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
+  {# Low stock checkbox: "checked" is kept when the filter is active. #}
   <label><input type="checkbox" name="low" value="1" {% if low_only %}checked{% endif %}> Low stock only</label>
   <button type="submit">Filter</button>
+  {# Clear: reloads the list with no filters. #}
   <a href="{% url 'item_list' %}">Clear</a>
+  {# class "right" pushes the Add button to the right edge of the filter bar. #}
   <a href="{% url 'item_add' %}" class="button right">+ Add item</a>
 </form>
 
+{# Scroll box: the table gets its own scrollbar and a header row that stays visible (see .table-scroll in style.css). #}
 <div class="table-scroll">
 <table>
+  {# Column headings; class "num" right-aligns the Qty column. #}
   <tr><th>ID</th><th>Name</th><th>Category</th><th class="num">Qty</th><th>Unit</th>
       <th>Location</th><th>Status</th></tr>
+  {# One row per item; "items" comes from the view after the filters are applied. #}
   {% for item in items %}
+  {# Rows with class "low" are highlighted by the stylesheet when stock is at or below the reorder point. #}
   <tr class="{% if item.is_low_stock %}low{% endif %}">
+    {# Item ID, linked to that item's detail page. #}
     <td><a href="{% url 'item_detail' item.pk %}">{{ item.item_id }}</a></td>
     <td>{{ item.name }}</td>
+    {# get_..._display shows the readable label instead of the stored value. #}
     <td>{{ item.get_category_display }}</td>
     {# floatformat:"-2" shows 10 instead of 10.00, but keeps 2.5 #}
     <td class="num">{{ item.quantity|floatformat:"-2" }}</td>
@@ -52,6 +78,7 @@
     <td>{{ item.location }}</td>
     <td>{{ item.get_status_display }}</td>
   </tr>
+  {# Shown when no items match; colspan 7 spans all seven columns. #}
   {% empty %}
   <tr><td colspan="7">No items found.</td></tr>
   {% endfor %}
