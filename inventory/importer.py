@@ -222,3 +222,4 @@ def restore(tables):
 
     return {"items": len(tables["items"]), "jobs": len(tables["jobs"]),
             "history": len(tables["history"])}
+
