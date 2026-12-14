@@ -10,18 +10,19 @@ GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/
 ======================================================================
 {% endcomment %}
 
-{% comment %}
-======================================================================
-   registration/login.html - Login page with a splash screen.   Card 16
-   Django's built-in login view looks for this exact file name.
-   ======================================================================
-{% endcomment %}
+{# Card 16. Django's built-in login view looks for this exact path: registration/login.html. #}
+{# Browser tab title. #}
 {% block title %}Log in{% endblock %}
+
 {% block content %}
 
 {# Splash screen: hidden until the script below shows it. #}
+{# "hidden" keeps it out of view if JavaScript is off, so the login form still works. #}
+{# role="dialog" and aria-label let screen readers announce it as a welcome window. #}
 <div id="splash" class="splash" hidden role="dialog" aria-label="Welcome">
+  {# static builds the logo's URL from the static files setup. #}
   <img src="{% static 'inventory/img/btsllc_logo2.jpg' %}" alt="BTS LLC logo" class="splash-logo">
+  {# Cover-page wording, matching the user manual. #}
   <h1>BTSllc Consulting Inventory</h1>
   <p class="splash-sub">Web App User Manual</p>
   <p>Django and SQLite version of the SDEV 220 inventory application</p>
@@ -29,11 +30,14 @@ GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/
   <p>Ivy Tech Community College, SDEV 220 Python Advanced</p>
   <p>December 2026</p>
   <p class="splash-src">Source code: github.com/normc812/sdev220_inventory_web</p>
+  {# Continue closes the splash; the script below also gives it keyboard focus. #}
   <button type="button" id="splash-continue">Continue</button>
 </div>
 
 <h1>Log in</h1>
+{# Login form: Django's built-in login view supplies "form" (username and password fields). #}
 <form method="post" class="form">
+  {# csrf_token is required on every POST form; it blocks forged submissions. #}
   {% csrf_token %}
   {{ form.as_p }}
   {# After login, return to the page the visitor originally asked for. #}
@@ -44,45 +48,57 @@ GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/
 {# Splash script: shows the splash on every load of this page. #}
 <script>
 (function () {
+  // Wrapped in a function so its variables stay private to this script.
   var splash = document.getElementById("splash");
   if (!splash) return;
 
+  // Reveal the splash.
   splash.hidden = false;
   var closed = false;
+  // Fade the splash out, then hide it after the 0.6 second fade; runs only once.
   function close() {
     if (closed) return;
     closed = true;
     splash.classList.add("fade");
     setTimeout(function () { splash.hidden = true; }, 600);
   }
+  // Close on a click anywhere on the splash, or on Escape or Enter.
   splash.addEventListener("click", close);
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" || e.key === "Enter") close();
   });
+  // Close by itself after 4 seconds.
   setTimeout(close, 4000);
+  // Focus Continue so keyboard users can dismiss the splash right away.
   document.getElementById("splash-continue").focus();
 })();
 </script>
 
 {# Password show/hide toggle #}
+{# Adds an eye button beside the password box; without JavaScript the page still works as a normal form. #}
 <script>
 (function () {
+  // Find the password box that Django generated.
   var input = document.getElementById("id_password");
   if (!input) return;
 
+  // Wrap the box in a container so the button can sit beside it (styled by .password-wrap).
   var wrap = document.createElement("div");
   wrap.className = "password-wrap";
   input.parentNode.insertBefore(wrap, input);
   wrap.appendChild(input);
 
+  // Build the toggle button. type="button" stops it from submitting the form.
   var btn = document.createElement("button");
   btn.type = "button";
   btn.className = "password-toggle";
+  // aria-label and aria-pressed tell screen readers what the button does and its state.
   btn.setAttribute("aria-label", "Show password");
   btn.setAttribute("aria-pressed", "false");
   btn.textContent = "👁";
   wrap.appendChild(btn);
 
+  // Each click flips the box between hidden (password) and visible (text).
   btn.addEventListener("click", function () {
     var show = input.type === "password";
     input.type = show ? "text" : "password";

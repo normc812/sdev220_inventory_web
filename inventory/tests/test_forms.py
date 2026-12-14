@@ -34,7 +34,10 @@ from .helpers import make_part                   # creates a sample item with hi
 
 # The tests use this fixed list instead of your real locations.txt.
 TEST_LOCATIONS = ["Shop shelf A", "Truck"]
+# Decorator that replaces load_locations with the fixed list above for the
+# classes it is applied to (@use_test_locations), so tests don't depend on locations.txt.
 use_test_locations = patch("inventory.forms.load_locations", new=lambda: TEST_LOCATIONS)
+
 
 def valid_item_data(**changes):
     """
@@ -58,13 +61,16 @@ def valid_item_data(**changes):
     data.update(changes)                         # apply this test's changes
     return data
 
+
 @use_test_locations
 class ItemFormTests(TestCase):                   # Card 19 - the Add item form
+    # The baseline: a complete, correct form passes validation.
     def test_valid_data_is_accepted(self):
         form = ItemForm(data=valid_item_data())
         # is_valid() runs every field check; errors would be listed in form.errors
         self.assertTrue(form.is_valid(), form.errors)
 
+    # Extra spaces around the ID are removed before it is saved.
     def test_item_id_spaces_are_trimmed(self):
         form = ItemForm(data=valid_item_data(item_id="  P-100  "))
         self.assertTrue(form.is_valid(), form.errors)
@@ -84,6 +90,7 @@ class ItemFormTests(TestCase):                   # Card 19 - the Add item form
         self.assertFalse(form.is_valid())
         self.assertIn("quantity", form.errors)       # the model's MinValueValidator(0)
 
+    # Letters in a number field produce a field error instead of a crash.
     def test_text_in_number_field_rejected(self):
         form = ItemForm(data=valid_item_data(quantity="five"))
         self.assertFalse(form.is_valid())
@@ -100,7 +107,8 @@ class ItemFormTests(TestCase):                   # Card 19 - the Add item form
         form = ItemForm(data=valid_item_data(item_id="P-100"))
         self.assertFalse(form.is_valid())
         self.assertIn("item_id", form.errors)         # unique=True on the model
-    
+
+    # Duplicate IDs are caught even when the case or spacing differs.
     def test_duplicate_item_id_rejected_ignoring_case_and_spaces(self):
         make_part("P-100")
         for variant in ("p-100", "  P-100  ", " p-100 "):
@@ -109,21 +117,24 @@ class ItemFormTests(TestCase):                   # Card 19 - the Add item form
                 self.assertFalse(form.is_valid())
                 self.assertIn("item_id", form.errors)
 
+    # Guards against over-blocking: a genuinely different ID must still pass.
     def test_different_item_id_still_accepted(self):
         make_part("P-100")
         form = ItemForm(data=valid_item_data(item_id="P-101"))
         self.assertTrue(form.is_valid(), form.errors)
-            
+
+    # Quantity on the Add form must be 1 or more, with no decimals.
     def test_quantity_must_be_a_positive_whole_number(self):
         for bad in ("0", "-3", "2.5", "five"):
             with self.subTest(quantity=bad):
                 form = ItemForm(data=valid_item_data(quantity=bad))
                 self.assertFalse(form.is_valid())
                 self.assertIn("quantity", form.errors)
-    
+
     def test_whole_number_quantity_accepted(self):
         form = ItemForm(data=valid_item_data(quantity="12"))
         self.assertTrue(form.is_valid(), form.errors)
+
 
 class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
     def test_protected_fields_are_not_on_the_form(self):
@@ -135,6 +146,8 @@ class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
     def test_item_id_is_on_the_form(self):
         self.assertIn("item_id", ItemEditForm().fields)
 
+    # Even if quantity and location are sent anyway, the form ignores them
+    # and saves only the descriptive details.
     def test_edit_changes_details_only(self):
         item = make_part("P-100", quantity="5", location="Shop")
         form = ItemEditForm(instance=item, data={
@@ -145,7 +158,7 @@ class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
             "status": "available",
             "reorder_point": "12",
             "notes": "Yellow",
-            "quantity": "999",                        # sneaked in; ignore 
+            "quantity": "999",                        # sneaked in; ignore
             "location": "Somewhere else",             # sneaked in; ignore
             "item_id": "P-100",                       # must be included for editing
         })
@@ -156,7 +169,9 @@ class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
         self.assertEqual(item.reorder_point, Decimal("12"))
         self.assertEqual(item.quantity, Decimal("5"))       # unchanged
         self.assertEqual(item.location, "Shop")             # unchanged
-    
+
+    # Helper (not a test): a complete valid set of Edit form fields, with
+    # optional changes, like valid_item_data() above.
     def edit_data(self, **changes):
         data = {
             "item_id": "P-100", "name": "Wire nuts", "category": "part",
@@ -166,6 +181,7 @@ class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
         data.update(changes)
         return data
 
+    # Renaming an item must not lose its history.
     def test_item_id_can_be_renamed_and_history_stays_linked(self):
         item = make_part("P-100")
         history_before = item.transactions.count()
@@ -176,6 +192,7 @@ class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
         self.assertEqual(item.item_id, "P-200")
         self.assertEqual(item.transactions.count(), history_before)
 
+    # The duplicate check must not count the item being edited as a clash with itself.
     def test_keeping_own_item_id_is_allowed(self):
         item = make_part("P-100")
         form = ItemEditForm(instance=item, data=self.edit_data(item_id="P-100"))
@@ -186,6 +203,7 @@ class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
         form = ItemEditForm(instance=item, data=self.edit_data(item_id="p-100"))
         self.assertTrue(form.is_valid(), form.errors)
 
+    # Renaming to another item's ID is rejected, ignoring case and spaces.
     def test_rename_to_another_items_id_rejected_ignoring_case(self):
         make_part("P-200")
         item = make_part("P-100")
@@ -195,13 +213,14 @@ class ItemEditFormTests(TestCase):               # Card 19 - the Edit item form
                 self.assertFalse(form.is_valid())
                 self.assertIn("item_id", form.errors)
 
+    # An ID that is only spaces counts as blank.
     def test_blank_item_id_rejected_on_edit(self):
         item = make_part("P-100")
         form = ItemEditForm(instance=item, data=self.edit_data(item_id="   "))
         self.assertFalse(form.is_valid())
-        self.assertIn("item_id", form.errors)    
-    
-        
+        self.assertIn("item_id", form.errors)
+
+
 @use_test_locations
 class ItemAddPageErrorTests(TestCase):           # Card 19 - bad input on the web page
     def setUp(self):
@@ -221,9 +240,11 @@ class ItemAddPageErrorTests(TestCase):           # Card 19 - bad input on the we
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "already exists")    # Django's unique message
         self.assertEqual(InventoryItem.objects.filter(item_id="P-100").count(), 1)
-        
+
+
 @use_test_locations
 class LocationDropdownTests(TestCase):           # locations.txt drop-downs
+    # Locations must come from the list: unknown or blank values are rejected.
     def test_unlisted_location_rejected_on_add(self):
         form = ItemForm(data=valid_item_data(location="Moon base"))
         self.assertFalse(form.is_valid())
@@ -234,6 +255,7 @@ class LocationDropdownTests(TestCase):           # locations.txt drop-downs
         self.assertFalse(form.is_valid())
         self.assertIn("location", form.errors)
 
+    # The Move form uses the same list for its destination.
     def test_move_form_accepts_listed_location(self):
         form = MoveForm(data={"new_location": "Truck", "job": "", "notes": ""})
         self.assertTrue(form.is_valid(), form.errors)
@@ -245,6 +267,8 @@ class LocationDropdownTests(TestCase):           # locations.txt drop-downs
 
 
 class LoadLocationsTests(TestCase):              # reading the text file itself
+    # Helper (not a test): write text to a temporary file and load it,
+    # pointing the LOCATIONS_FILE setting at that file for the duration.
     def read_file(self, text):
         """Write text to a temporary locations file and load it."""
         with tempfile.TemporaryDirectory() as folder:
@@ -253,16 +277,21 @@ class LoadLocationsTests(TestCase):              # reading the text file itself
             with override_settings(LOCATIONS_FILE=path):
                 return load_locations()
 
+    # Comment lines (#), blank lines, extra spaces and repeats (even in a
+    # different case, like "shop") are cleaned out; the first spelling wins.
     def test_skips_blank_lines_comments_and_duplicates(self):
         text = "# my list\nShop\n\n  Truck  \nshop\nOffice\n"
         self.assertEqual(self.read_file(text), ["Shop", "Truck", "Office"])
 
+    # With no file at all, the result is an empty list instead of an error.
     def test_missing_file_gives_empty_list(self):
         missing = Path(tempfile.gettempdir()) / "no_such_locations_file.txt"
         with override_settings(LOCATIONS_FILE=missing):
-            self.assertEqual(load_locations(), [])    
+            self.assertEqual(load_locations(), [])
+
 
 class WholeNumberStockFormTests(TestCase):
+    # Receive and Use take a quantity of 1 or more, in whole units.
     def test_receive_and_use_accept_whole_numbers(self):
         for form_class in (ReceiveForm, UseForm):
             with self.subTest(form=form_class.__name__):
@@ -277,6 +306,8 @@ class WholeNumberStockFormTests(TestCase):
                     self.assertFalse(form.is_valid())
                     self.assertIn("quantity", form.errors)
 
+    # Adjust sets a counted total, so 0 is allowed (an empty shelf);
+    # fractions, negatives and text are not.
     def test_adjust_accepts_zero_but_not_fractions_or_negatives(self):
         good = AdjustForm(data={"counted_quantity": "0", "reason": "Empty shelf"})
         self.assertTrue(good.is_valid(), good.errors)
@@ -284,13 +315,16 @@ class WholeNumberStockFormTests(TestCase):
             with self.subTest(counted_quantity=bad):
                 form = AdjustForm(data={"counted_quantity": bad, "reason": "Count"})
                 self.assertFalse(form.is_valid())
-                self.assertIn("counted_quantity", form.errors)   
-    
+                self.assertIn("counted_quantity", form.errors)
+
+
 class ReorderPointWholeNumberTests(TestCase):
+    # Before each test: one saved item with a reorder point of 5 to edit.
     def setUp(self):
         self.item = InventoryItem.objects.create(
             item_id="P-001", name="Bolt", quantity=10, reorder_point=5)
 
+    # Helper (not a test): Edit form fields with the reorder point set to the given value.
     def _edit_data(self, reorder):
         return {"item_id": "P-001", "name": "Bolt", "category": "part",
                 "unit": "each", "status": "available",
@@ -310,13 +344,15 @@ class ReorderPointWholeNumberTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.save().reorder_point, 8)
 
+    # The database stores 5.00, but the Edit form should show 5.
     def test_edit_form_shows_whole_number_for_stored_decimal(self):
         self.item.refresh_from_db()           # now Decimal("5.00")
         form = ItemEditForm(instance=self.item)
         self.assertEqual(form.initial["reorder_point"], 5)
 
+    # The Add form applies the same whole-number rule to the reorder point.
     def test_add_form_rejects_decimal(self):
         form = ItemForm({"item_id": "P-002", "name": "Nut", "category": "part",
                          "quantity": "3", "unit": "each", "status": "available",
                          "reorder_point": "1.5"})
-        self.assertIn("reorder_point", form.errors)                             
+        self.assertIn("reorder_point", form.errors)
