@@ -34,6 +34,8 @@ from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+# F("field") refers to a column inside a database query, so two columns of the
+# same row can be compared without loading the rows into Python.
 from django.db.models import F
 
 from .models import ClientJob, InventoryItem, InventoryTransaction
@@ -56,6 +58,7 @@ def to_quantity(value, allow_zero=False, label="Quantity"):
         number = Decimal(str(value).strip())
     except (InvalidOperation, ValueError):
         raise ValidationError(f"{label} must be a number.")
+    # Decimal accepts text such as "NaN" and "Infinity"; reject those.
     if not number.is_finite():
         raise ValidationError(f"{label} must be a normal number.")
     if number < 0:
@@ -67,7 +70,7 @@ def to_quantity(value, allow_zero=False, label="Quantity"):
 
 def required_text(value, label):
     """Return trimmed text, or raise an error if it is blank."""
-    text = (value or "").strip()
+    text = (value or "").strip()          # "or ''" also handles None
     if not text:
         raise ValidationError(f"{label} is required.")
     return text
@@ -86,6 +89,9 @@ def _lock(item):
     This guarantees we work with the latest saved quantity, even if the
     page the user submitted was opened a while ago.
     """
+    # select_for_update() locks the row until the transaction ends, so two
+    # people changing the same item at once cannot overwrite each other.
+    # (SQLite ignores the lock request, but databases such as PostgreSQL honor it.)
     return InventoryItem.objects.select_for_update().get(pk=item.pk)
 
 
@@ -114,6 +120,7 @@ def add_item(item):
     item.name = required_text(item.name, "Name")
     item.full_clean()
     item.save()
+    # Only items that start with stock get an opening-balance history row.
     if item.quantity > 0:
         _record(item, "opening balance", item.quantity, to_location=item.location,
                 notes="Starting quantity")
@@ -127,10 +134,10 @@ def add_item(item):
 @transaction.atomic
 def receive(item, quantity, notes=""):
     """Add stock to an existing item record."""
-    qty = to_quantity(quantity)
-    item = _lock(item)
+    qty = to_quantity(quantity)             # must be greater than zero
+    item = _lock(item)                      # work from the latest saved quantity
     item.quantity += qty
-    item.save(update_fields=["quantity"])
+    item.save(update_fields=["quantity"])   # save only the column that changed
     _record(item, "receive", qty, to_location=item.location, notes=notes)
     return item
 
@@ -145,7 +152,9 @@ def use(item, quantity, job=None, notes=""):
     qty = to_quantity(quantity)
     check_job_open(job)
     item = _lock(item)
+    # Check against the freshly locked quantity, not the one on the page.
     if qty > item.quantity:
+        # normalize() drops extra zeros, so 5.00 is shown as 5.
         raise ValidationError(
             f"Only {item.quantity.normalize():f} {item.unit} of {item.item_id} available."
         )
@@ -170,7 +179,7 @@ def move(item, new_location, job=None, notes=""):
     item = _lock(item)
     if new_location == item.location:
         raise ValidationError(f"{item.item_id} is already at {new_location}.")
-    old_location = item.location
+    old_location = item.location            # remember it for the history row
     item.location = new_location
     item.save(update_fields=["location"])
     _record(item, "move", item.quantity, job=job,
@@ -188,10 +197,11 @@ def adjust(item, counted_quantity, reason=""):
     Set the quantity to what you actually counted on the shelf.
     The transaction stores the DIFFERENCE (e.g. -2 if two were missing).
     """
+    # A count of 0 is allowed (an empty shelf); a reason is always required.
     counted = to_quantity(counted_quantity, allow_zero=True, label="Counted quantity")
     reason = required_text(reason, "Reason")
     item = _lock(item)
-    difference = counted - item.quantity
+    difference = counted - item.quantity    # negative means stock was missing
     if difference == 0:
         raise ValidationError("The count matches the current quantity; nothing to adjust.")
     item.quantity = counted
@@ -216,6 +226,8 @@ def close_job(job):
 
 def low_stock_items():
     """Items with a reorder point whose quantity is at or below it."""
+    # reorder_point__gt=0 skips items with no warning set;
+    # quantity__lte=F("reorder_point") compares the two columns of each row.
     return InventoryItem.objects.filter(reorder_point__gt=0, quantity__lte=F("reorder_point"))
 
 
@@ -227,3 +239,4 @@ def inventory_summary():
         "open_job_count": ClientJob.objects.exclude(status="closed").count(),
         "transaction_count": InventoryTransaction.objects.count(),
     }
+    

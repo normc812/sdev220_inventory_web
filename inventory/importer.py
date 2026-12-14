@@ -25,15 +25,19 @@ from pathlib import Path, PurePosixPath
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+# transaction.atomic makes a block all-or-nothing in the database.
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+# exports is used to build the safety copy in the same format as a normal export.
 from . import exports
 from .models import ClientJob, InventoryItem, InventoryTransaction
 
+# The three tables every full backup must contain.
 TABLE_NAMES = ("items", "jobs", "history")
 MAX_MEMBER_BYTES = 20 * 1024 * 1024       # guard against oversized ZIP contents
+# Hint added to error messages so the user knows which backup to choose.
 NEED_FULL = ("Use a full backup: the .json from Export > Everything, or the "
              ".zip from Export > Everything with CSV.")
 
@@ -46,6 +50,8 @@ class RestoreError(Exception):
 # Reading the uploaded file
 # ---------------------------------------------------------------------------
 
+# Turn the uploaded bytes into text. "utf-8-sig" also removes the byte-order
+# mark that exports add for Excel.
 def _decode(raw):
     try:
         return raw.decode("utf-8-sig")
@@ -53,6 +59,7 @@ def _decode(raw):
         raise RestoreError("The file is not UTF-8 text.") from None
 
 
+# Each table must be a list of records (dictionaries); anything else is rejected.
 def _check_rows(name, rows):
     if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
         raise RestoreError(f"'{name}' in the backup is not a list of records.")
@@ -63,6 +70,7 @@ def read_backup(filename, raw):
     """Return {"items": [...], "jobs": [...], "history": [...]} of dicts."""
     lower = filename.lower()
 
+    # JSON backup: one file holding all three tables.
     if lower.endswith(".json"):
         try:
             data = json.loads(_decode(raw))
@@ -72,6 +80,7 @@ def read_backup(filename, raw):
             raise RestoreError("The JSON must contain items, jobs and history. " + NEED_FULL)
         return {n: _check_rows(n, data[n]) for n in TABLE_NAMES}
 
+    # ZIP backup: one CSV file per table, named like items_<time stamp>.csv.
     if lower.endswith(".zip"):
         try:
             archive = zipfile.ZipFile(io.BytesIO(raw))
@@ -79,6 +88,7 @@ def read_backup(filename, raw):
             raise RestoreError("That file is not a valid ZIP.") from None
         tables = {}
         for name in TABLE_NAMES:
+            # Find the first CSV in the ZIP whose file name starts with "<table>_".
             member = next((i for i in archive.infolist()
                            if PurePosixPath(i.filename).name.startswith(f"{name}_")
                            and i.filename.lower().endswith(".csv")), None)
@@ -87,6 +97,7 @@ def read_backup(filename, raw):
             if member.file_size > MAX_MEMBER_BYTES:
                 raise RestoreError(f"{member.filename} is too large.")
             text = _decode(archive.read(member))
+            # DictReader turns each CSV row into a dictionary keyed by column name.
             tables[name] = list(csv.DictReader(io.StringIO(text)))
         return tables
 
@@ -101,7 +112,7 @@ def save_safety_copy():
     """Write the current data as JSON into BACKUP_DIR and return the path."""
     content, _, name = exports.build_export("all", "json")
     folder = Path(settings.BACKUP_DIR)
-    folder.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)           # create the folder if needed
     path = folder / f"before_restore_{name}"
     path.write_bytes(content)
     return path
@@ -111,11 +122,16 @@ def save_safety_copy():
 # Restoring
 # ---------------------------------------------------------------------------
 
+# The helpers below read one cell of a backup row. They work for both JSON
+# values and CSV text.
+
+# Text cell: a missing or null value becomes an empty string.
 def _text(row, key):
     value = row.get(key)
     return "" if value is None else str(value)
 
 
+# Number cell: blank becomes 0; anything that isn't a number is reported with its column.
 def _number(row, key):
     raw = row.get(key)
     if raw is None or str(raw).strip() == "":
@@ -126,6 +142,7 @@ def _number(row, key):
         raise RestoreError(f"'{raw}' is not a number in column {key}") from None
 
 
+# Date/time cell: parse the text, and treat a time with no time zone as local time.
 def _timestamp(row):
     raw = _text(row, "timestamp").strip()
     try:
@@ -145,6 +162,7 @@ def _row(table, number):
     except RestoreError as error:
         raise RestoreError(f"{table} row {number}: {error}") from None
     except ValidationError as error:
+        # Model errors can be per-field (a dictionary) or a plain list of messages.
         if hasattr(error, "error_dict"):
             detail = "; ".join(f"{k}: {' '.join(v)}" for k, v in error.message_dict.items())
         else:
@@ -161,12 +179,17 @@ def restore(tables):
     Returns {"items": n, "jobs": n, "history": n}.
     """
     with transaction.atomic():
+        # Delete everything first; the order matters because history protects
+        # the items and jobs it refers to.
         InventoryTransaction.objects.all().delete()    # history first (it protects items/jobs)
         ClientJob.objects.all().delete()
         InventoryItem.objects.all().delete()
 
+        # Look-up tables: item ID -> item, job ID -> job, used to link history rows.
         items, jobs = {}, {}
 
+        # Items: build each one, check it with the model's rules, then save it.
+        # Blank category, unit or status fall back to the usual defaults.
         for n, row in enumerate(tables["items"], start=1):
             with _row("items", n):
                 item = InventoryItem(
@@ -185,6 +208,7 @@ def restore(tables):
                 item.save()
                 items[item.item_id] = item
 
+        # Jobs: same approach as items.
         for n, row in enumerate(tables["jobs"], start=1):
             with _row("jobs", n):
                 job = ClientJob(
@@ -201,13 +225,15 @@ def restore(tables):
                 job.save()
                 jobs[job.job_id] = job
 
+        # History: loaded last, because each row must point to an item (and
+        # sometimes a job) that has just been restored above.
         for n, row in enumerate(tables["history"], start=1):
             with _row("history", n):
                 item = items.get(_text(row, "item_id").strip())
                 if item is None:
                     raise RestoreError(f"unknown item_id '{_text(row, 'item_id')}'")
                 job_id = _text(row, "job_id").strip()
-                job = jobs.get(job_id) if job_id else None
+                job = jobs.get(job_id) if job_id else None     # no job is allowed
                 if job_id and job is None:
                     raise RestoreError(f"unknown job_id '{job_id}'")
                 txn = InventoryTransaction(
@@ -220,6 +246,6 @@ def restore(tables):
                 txn.full_clean()
                 txn.save()
 
+    # Row counts, shown to the user as the result of the restore.
     return {"items": len(tables["items"]), "jobs": len(tables["jobs"]),
             "history": len(tables["history"])}
-

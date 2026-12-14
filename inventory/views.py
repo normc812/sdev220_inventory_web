@@ -34,15 +34,21 @@ Pattern used by every form page:
 @login_required decorator on every view means visitors must log in first.
 """
 
+# messages: the one-time green/red notices shown at the top of the next page.
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+# Q lets a query combine conditions with OR (|) as well as AND.
 from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
+# get_object_or_404 finds a record or shows a "Not found" page;
+# redirect sends the browser to another address; render fills in a template.
 from django.shortcuts import get_object_or_404, redirect, render
+# reverse turns a route name from urls.py back into a web address.
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+# exports, importer and services hold the work; views.py only connects them to pages.
 from . import exports, importer, services
 from .forms import ACTION_FORMS, ItemEditForm, ItemForm, JobForm, RestoreForm
 from .models import ClientJob, InventoryItem, InventoryTransaction
@@ -66,6 +72,7 @@ def item_list(request):
     status = request.GET.get("status", "")
     low_only = request.GET.get("low") == "1"
 
+    # Start with every item, then narrow the list for each filter that is set.
     items = InventoryItem.objects.all()
     if q:
         # Q objects combine conditions with | (OR).
@@ -78,14 +85,17 @@ def item_list(request):
     if status:
         items = items.filter(status=status)
     if low_only:
+        # Keep only items that are in the low-stock query from services.py.
         items = items.filter(pk__in=services.low_stock_items())
 
+    # The dictionary below is the data the template can use. The filter values
+    # are passed back so the search boxes stay filled in after the page loads.
     return render(request, "inventory/item_list.html", {
         "items": items,
         "q": q, "category": category, "status": status, "low_only": low_only,
         "categories": InventoryItem.CATEGORY_CHOICES,
         "statuses": InventoryItem.STATUS_CHOICES,
-        "summary": services.inventory_summary(),
+        "summary": services.inventory_summary(),     # counts shown at the top
     })
 
 
@@ -103,16 +113,18 @@ def item_add(request):
             # can save it AND record the opening balance together.
             item = services.add_item(form.save(commit=False))
         except ValidationError as error:
-            form.add_error(None, error)
+            form.add_error(None, error)      # None = an error for the whole form
         else:
             messages.success(request, f"Added {item}.")
             return redirect("item_detail", pk=item.pk)
+    # Reached on first visit, or when something was wrong: show the form.
     return render(request, "inventory/form.html", {"form": form, "title": "Add item"})
 
 
 @login_required
 def item_edit(request, pk):
     item = get_object_or_404(InventoryItem, pk=pk)    # shows "Not found" if bad pk
+    # instance=item fills the form with the item's values and updates that item on save.
     form = ItemEditForm(request.POST or None, instance=item)
     if request.method == "POST" and form.is_valid():
         form.save()
@@ -142,14 +154,16 @@ def item_detail(request, pk):
 @login_required
 def item_action(request, pk, action):
     item = get_object_or_404(InventoryItem, pk=pk)
+    # Look up the form for this action word; an unknown word is a 404 page.
     form_class = ACTION_FORMS.get(action)
     if form_class is None:
         raise Http404("Unknown action")
 
     form = form_class(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        data = form.cleaned_data
+        data = form.cleaned_data             # values already checked and converted
         try:
+            # Each action calls its matching function in services.py.
             if action == "receive":
                 services.receive(item, data["quantity"], data["notes"])
             elif action == "use":
@@ -165,6 +179,8 @@ def item_action(request, pk, action):
             messages.success(request, f"{action.title()} recorded for {item.item_id}.")
             return redirect("item_detail", pk=item.pk)
 
+    # The same template (form.html) is used for all four actions;
+    # the title and Cancel link change.
     return render(request, "inventory/form.html", {
         "form": form,
         "title": f"{action.title()}: {item}",
@@ -179,7 +195,7 @@ def item_action(request, pk, action):
 
 @login_required
 def job_list(request):
-    status = request.GET.get("status", "")
+    status = request.GET.get("status", "")      # optional filter, e.g. /jobs/?status=open
     jobs = ClientJob.objects.all()
     if status:
         jobs = jobs.filter(status=status)
@@ -192,7 +208,7 @@ def job_list(request):
 def job_add(request):
     form = JobForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        job = form.save()
+        job = form.save()                       # a ModelForm saves the new job directly
         messages.success(request, f"Added job {job}.")
         return redirect("job_detail", pk=job.pk)
     return render(request, "inventory/form.html", {"form": form, "title": "Add client job"})
@@ -212,6 +228,7 @@ def job_edit(request, pk):
 @login_required
 def job_detail(request, pk):
     job = get_object_or_404(ClientJob, pk=pk)
+    # Every history row for this job, with each row's item fetched in the same query.
     history = job.transactions.select_related("item")
     return render(request, "inventory/job_detail.html", {"job": job, "history": history})
 
@@ -223,6 +240,7 @@ def job_close(request, pk):
     try:
         services.close_job(job)
     except ValidationError as error:
+        # For example, the job was already closed. Show the first message.
         messages.error(request, error.messages[0])
     else:
         messages.success(request, f"Closed job {job.job_id}.")
@@ -237,7 +255,9 @@ HISTORY_LIMIT = 300      # only newest rows shown on the History page
 
 
 @login_required
-def history(request): # read two filters from the address bar and show the newest HISTORY_LIMIT rows that match
+def history(request):
+    # Read two filters from the address bar and show the newest HISTORY_LIMIT
+    # rows that match.
     action = request.GET.get("action", "")
     q = request.GET.get("q", "").strip()
     rows = InventoryTransaction.objects.select_related("item", "job")
@@ -249,11 +269,13 @@ def history(request): # read two filters from the address bar and show the newes
             Q(job__job_id__icontains=q) | Q(notes__icontains=q)
         )
     return render(request, "inventory/history.html", {
-        "rows": rows[:HISTORY_LIMIT],
+        "rows": rows[:HISTORY_LIMIT],         # slicing limits the rows read from the database
         "action": action, "q": q,
         "actions": InventoryTransaction.ACTION_CHOICES,
         "limit": HISTORY_LIMIT,
     })
+
+
 # ---------------------------------------------------------------------------
 # Export - download the data as CSV or JSON
 # ---------------------------------------------------------------------------
@@ -268,20 +290,27 @@ def export_data(request):
     except ValueError:
         return HttpResponseBadRequest("Unknown export choice.")
     response = HttpResponse(content, content_type=content_type)
+    # "attachment" makes the browser download the file instead of showing it.
     response["Content-Disposition"] = f'attachment; filename="{file_name}"'
     return response
+
+
 # ---------------------------------------------------------------------------
 # Restore - replace all data from an exported backup (admin only)
 # ---------------------------------------------------------------------------
 
 @login_required
 def import_data(request):
+    # Restoring wipes the current data, so only staff users may do it.
     if not request.user.is_staff:
         raise PermissionDenied                      # shows a 403 page
+    # request.FILES holds the uploaded file; it is separate from request.POST.
     form = RestoreForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         upload = form.cleaned_data["file"]
         try:
+            # Read and check the file first, save a safety copy of the current
+            # data, and only then replace everything.
             tables = importer.read_backup(upload.name, upload.read())
             safety_copy = importer.save_safety_copy()
             counts = importer.restore(tables)
@@ -296,10 +325,11 @@ def import_data(request):
             return redirect("item_list")
     return render(request, "inventory/import.html", {"form": form})
 
+
 # ---------------------------------------------------------------------------
 # Help - quick reference for each part of the site
 # ---------------------------------------------------------------------------
 
 @login_required
 def help_page(request):
-    return render(request, "inventory/help.html")
+    return render(request, "inventory/help.html")      # a static page; no data to pass in

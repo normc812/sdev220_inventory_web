@@ -182,3 +182,4 @@ class ReportingTests(TestCase):                      # Card 15
         self.assertTrue(job.is_closed)
         with self.assertRaises(ValidationError):
             services.close_job(job)
+            
