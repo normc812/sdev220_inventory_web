@@ -138,3 +138,47 @@ class MoveTests(TestCase):                           # Card 13
                 services.move(tool, bad)
         self.assertEqual(tool.transactions.count(), 1)
 
+class AdjustTests(TestCase):                         # Card 14
+    # Counting fewer than the system shows sets the new quantity, and the
+    # history entry stores the difference (-2), not the count.
+    def test_adjust_down_records_difference(self):
+        item = services.adjust(make_part(quantity="10"), 8, "Cycle count")
+        self.assertEqual(item.quantity, Decimal("8"))
+        self.assertEqual(item.transactions.first().quantity, Decimal("-2"))
+
+    # Counting more records a positive difference, and a count of 0 is allowed.
+    def test_adjust_up_and_to_zero(self):
+        item = services.adjust(make_part(quantity="10"), 12, "Found box")
+        self.assertEqual(item.transactions.first().quantity, Decimal("2"))
+        item = services.adjust(item, 0, "All gone")
+        self.assertEqual(item.quantity, Decimal("0"))
+
+    # A reason is required, and a count equal to the current quantity is
+    # refused because there is nothing to adjust.
+    def test_reason_required_and_no_change_rejected(self):
+        item = make_part(quantity="10")
+        with self.assertRaises(ValidationError):
+            services.adjust(item, 8, "")
+        with self.assertRaises(ValidationError):
+            services.adjust(item, 10, "Same")
+
+
+class ReportingTests(TestCase):                      # Card 15
+    # Only the item at or below its reorder point counts as low stock, and the
+    # summary counts match (2 items, 1 low, 1 open job).
+    def test_low_stock_and_summary(self):
+        low = make_part("P-1", quantity="3", reorder_point="5")
+        make_part("P-2", quantity="50", reorder_point="5")
+        make_job()
+        self.assertEqual(list(services.low_stock_items()), [low])
+        summary = services.inventory_summary()
+        self.assertEqual(summary["item_count"], 2)
+        self.assertEqual(summary["low_stock_count"], 1)
+        self.assertEqual(summary["open_job_count"], 1)
+
+    # Closing a job marks it closed; closing it a second time is an error.
+    def test_close_job(self):
+        job = services.close_job(make_job())
+        self.assertTrue(job.is_closed)
+        with self.assertRaises(ValidationError):
+            services.close_job(job)
