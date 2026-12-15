@@ -2,11 +2,7 @@
 
 This guide takes the `sdev220_inventory_web` project from GitHub and gets it running and tested on a Windows computer using PowerShell. Each command sits on its own line so you can paste it straight in.
 
-The whole job is like putting an engine on a test stand. First you haul the engine home from the shop (clone the repository). Then you build it a clean stand of its own so it does not share parts with anything else in the garage (the virtual environment). Next you bolt on the parts it needs (install dependencies). You fill the fluids before turning it over (database migrations). Then you run the bench checks before it goes in the truck (the tests). Last, you start it up and listen to it idle (the local server).
-
 Repository: [github.com/normc812/sdev220_inventory_web](https://github.com/normc812/sdev220_inventory_web)
-
----
 
 ## Before You Start
 
@@ -44,7 +40,7 @@ You are now inside the project folder. Every command after this point must run f
 
 ## Step 2: Create and Turn On a Virtual Environment
 
-A virtual environment is a private Python setup that belongs only to this project. It is the dedicated test stand. Packages you install here do not mix with your other SDEV 220 projects, so a Django version change in one project cannot break another.
+A virtual environment is a private Python setup that belongs only to this project. Packages you install here do not mix with other folders.
 
 Create the environment (this makes a hidden `.venv` folder):
 
@@ -58,7 +54,7 @@ Turn it on:
 .\.venv\Scripts\Activate.ps1
 ```
 
-When it is on, your PowerShell prompt starts with `(.venv)`. If you see that, the engine is on the stand.
+When it is on, your PowerShell prompt starts with `(.venv)`. 
 
 If PowerShell refuses with a message about scripts being disabled on this system, allow local scripts for your user account one time, then run the activate command again:
 
@@ -70,7 +66,7 @@ Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 
 ## Step 3: Install the Dependencies
 
-The project lists the packages it needs in `requirements.txt`. Right now that is just Django, any version from 5.2 up to but not including 7.0. This is bolting on the parts from the parts list. First update pip itself, then install from the list.
+The project lists the packages it needs in `requirements.txt`. Right now that is just Django, any version from 5.2 up to but not including 7.0. First update pip itself, then install from the list.
 
 ```
 python -m pip install --upgrade pip
@@ -92,8 +88,7 @@ You should see a version such as `6.1.4`.
 
 ## Step 4: Build the Database
 
-Django stores items, jobs, and transaction history in a SQLite file named `db.sqlite3`. The migration files in `inventory/migrations` describe the tables, and the `migrate` command builds them. This is filling the fluids before you turn the engine over.
-
+Django stores items, jobs, and transaction history in a SQLite file named `db.sqlite3`. The migration files in `inventory/migrations` describe the tables, and the `migrate` command builds them. 
 ```
 python manage.py migrate
 ```
@@ -110,7 +105,7 @@ python manage.py createsuperuser
 
 ## Step 5: Run the Tests
 
-This is the bench check. The tests live in the `inventory/tests` folder, and Django runs them against a temporary test database that it builds and then throws away. Your real `db.sqlite3` is never touched, so running the tests is always safe.
+The tests live in the `inventory/tests` folder, and Django runs them against a temporary test database that it builds and then throws away. I built the tests using unittest in nonverbose mode.
 
 Run all of them with detailed output:
 
@@ -127,33 +122,12 @@ OK
 Destroying test database for alias 'default'...
 ```
 
-The exact time will differ. What matters is the count (95 as of December 13, 2026) and the word `OK`. If any test fails, the output says `FAILED` and shows which test broke and on which line, the same way a compression gauge tells you which cylinder is low.
+The exact time will differ. What matters is the count (95 as of December 13, 2026) and the word `OK`. If any test fails, the output says `FAILED` and shows which test broke and on which line.
 
-### Running Just One Test File
-
-When you are working on one part of the app, you can check just that part instead of the whole engine. Point the command at a single file using dots instead of slashes and without the `.py` ending.
-
-```
-python manage.py test inventory.tests.test_models -v 2
-```
-
-| Test file | What it checks |
-|---|---|
-| `test_models.py` | Item, job, and history records save and behave correctly |
-| `test_services.py` | Stock-in, stock-out, and reorder logic |
-| `test_forms.py` | Form fields accept good input and reject bad input |
-| `test_views.py` | Pages load, logins are required, and buttons do what they say |
-| `test_import.py` | Importing the old JSON inventory data |
-| `test_export.py` | Exporting inventory data |
-| `test_commands.py` | The `backup_db` and `import_json` management commands |
-
-`helpers.py` in the same folder is not a test file. It holds shared setup code that the other test files borrow.
-
----
 
 ## Step 6: Start the App on Local Host
 
-With the bench checks passed, start it up and let it idle. This runs Django's built-in development server on your own computer only. Nobody else on the internet can reach it.
+Run Django's built-in development server on your own computer only. 
 
 ```
 python manage.py runserver
@@ -171,35 +145,7 @@ The project's settings default to safe local values, so you do not need to set a
 
 ---
 
-## Coming Back Later
-
-On later days you skip the clone and install. Go to the folder, turn the environment back on, pull any new commits from GitHub, apply any new migrations, and test.
-
-```
-cd $HOME\Documents\sdev220_inventory_web
-```
-
-```
-.\.venv\Scripts\Activate.ps1
-```
-
-```
-git pull
-```
-
-```
-python -m pip install -r requirements.txt
-```
-
-```
-python manage.py migrate
-```
-
-```
-python manage.py test inventory -v 2
-```
-
----
+Note: a test database can be imported in from the cloned repository.  I named it "sample_data\inventory_test.json" above the "locations.txt" file for storage locations.
 
 ## Troubleshooting
 
