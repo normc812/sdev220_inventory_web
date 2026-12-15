@@ -19,6 +19,11 @@ for test, use "admin_user" and "admin_password"
 or clone the repo and create your own superuser as admin
 
 More documentation and user guide are found in docs subdirectory
-## Setup and Testing Guide
 
 Step-by-step instructions for cloning this repository, installing dependencies, running the test suite, and starting the app on local host are in [docs/BTSllc-Inventory-Local-Setup-and-Testing-Guide.md](docs/BTSllc-Inventory-Local-Setup-and-Testing-Guide.md).
+
+test database is in sample_data\inventory_test.json.  use the "restore" button in inventory_web app to 
+restore it and replace an empty database or existing database on your local server
+
+the "production" version is on https://normcb812.pythonanywhere.com/  
+use "admin_user" and "admin_password" for access.
