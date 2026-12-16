@@ -80,6 +80,7 @@ form.inline{ display: inline; }
   font-size: 1.2rem; line-height: 1; padding: 0.2rem;
   color: #1f4e79;
 }
+
 .password-wrap .password-toggle:hover { background: none; color: #163a5b; }
 
 details.help { border: 1px solid #ccc; border-radius: 6px; margin: 0.6rem 0; padding: 0.4rem 0.8rem; }
@@ -95,6 +96,7 @@ details.help ul { margin: 0.4rem 0 0.6rem 1rem; }
   text-align: center; padding: 24px;
   transition: opacity 0.6s ease;
 }
+
 .splash[hidden] { display: none; }
 .splash.fade { opacity: 0; }
 .splash-logo { max-width: min(320px, 70vw); height: auto; margin-bottom: 24px; }
@@ -103,6 +105,11 @@ details.help ul { margin: 0.4rem 0 0.6rem 1rem; }
 .splash p { margin: 4px 0; color: #444; }
 .splash .splash-src { margin-top: 14px; font-size: 0.9rem; color: #666; }
 .splash button { margin-top: 28px; padding: 8px 24px; }
+.splash-buttons { display: flex; gap: 12px; justify-content: center; margin-top: 16px; }
+.splash button.secondary { background: #c62828; color: #fff; border: 1px solid #c62828; }
+.splash button.secondary:hover,
+.splash button.secondary:focus { background: #a31f1f; border-color: #a31f1f; }
+
 @media (prefers-reduced-motion: reduce) { .splash { transition: none; } }
 @media print { .splash { display: none; } }
 

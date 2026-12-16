@@ -22,16 +22,19 @@ GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/
 <div id="splash" class="splash" hidden role="dialog" aria-label="Welcome">
   {# static builds the logo's URL from the static files setup. #}
   <img src="{% static 'inventory/img/btsllc_logo2.jpg' %}" alt="BTS LLC logo" class="splash-logo">
-  {# Cover-page wording, matching the user manual. #}
+  {# Cover-page wording #}
   <h1>BTSllc Consulting Inventory</h1>
-  <p class="splash-sub">Web App User Manual</p>
+  <p class="splash-sub">Web App</p>
   <p>Django and SQLite version of the SDEV 220 inventory application</p>
-  <p>Prepared by Norman C. Blizard</p>
+  <p>Prepared by Norman C. Blizard with AI help</p>
   <p>Ivy Tech Community College, SDEV 220 Python Advanced</p>
   <p>December 2026</p>
   <p class="splash-src">Source code: github.com/normc812/sdev220_inventory_web</p>
-  {# Continue closes the splash; the script below also gives it keyboard focus. #}
-  <button type="button" id="splash-continue">Continue</button>
+    {# Continue closes the splash and shows the login form. Exit leaves the app without logging in. #}
+  <div class="splash-buttons">
+    <button type="button" id="splash-continue">Continue</button>
+    <button type="button" id="splash-exit" class="secondary">Exit</button>
+  </div>
 </div>
 
 <h1>Log in</h1>
@@ -55,20 +58,46 @@ GitHub:   https://github.com/normc812/sdev220_inventory_web/blob/main/inventory/
   // Reveal the splash.
   splash.hidden = false;
   var closed = false;
+  var exited = false;
+  var timer;
+
   // Fade the splash out, then hide it after the 0.6 second fade; runs only once.
   function close() {
-    if (closed) return;
+    if (closed || exited) return;
     closed = true;
+    clearTimeout(timer);
     splash.classList.add("fade");
-    setTimeout(function () { splash.hidden = true; }, 600);
+    setTimeout(function () { splash.hidden = true; }, 600); 
   }
+
+  // Exit: stop the timer, try to close the tab, and otherwise show a goodbye message.
+  // Browsers only let a script close tabs that the script itself opened,
+  // so the goodbye message is the normal result.
+  function exitApp() {
+    if (exited) return;
+    exited = true;
+    clearTimeout(timer);
+    window.close();
+    splash.innerHTML =
+      "<h1>BTSllc Consulting Inventory</h1>" +
+      "<p>You have exited the application.</p>" +
+      "<p>You can now close this browser tab.</p>";
+  }
+
   // Close on a click anywhere on the splash, or on Escape or Enter.
   splash.addEventListener("click", close);
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" || e.key === "Enter") close();
   });
-  // Close by itself after 4 seconds.
-  setTimeout(close, 4000);
+
+  // Exit button: stopPropagation keeps the click from also reaching the splash and closing it.
+  document.getElementById("splash-exit").addEventListener("click", function (e) {
+    e.stopPropagation();
+    exitApp();
+  });
+
+  // Close by itself after 6 seconds.
+  timer = setTimeout(close, 6000);
   // Focus Continue so keyboard users can dismiss the splash right away.
   document.getElementById("splash-continue").focus();
 })();
