@@ -106,9 +106,9 @@ details.help ul { margin: 0.4rem 0 0.6rem 1rem; }
 .splash .splash-src { margin-top: 14px; font-size: 0.9rem; color: #666; }
 .splash button { margin-top: 28px; padding: 8px 24px; }
 .splash-buttons { display: flex; gap: 12px; justify-content: center; margin-top: 16px; }
-.splash button.secondary { background: #c62828; color: #fff; border: 1px solid #c62828; }
+.splash button.secondary { background: #ef5350; color: #000; border: 1px solid #c62828; }
 .splash button.secondary:hover,
-.splash button.secondary:focus { background: #a31f1f; border-color: #a31f1f; }
+.splash button.secondary:focus { background: #f44336; border-color: #a31f1f; }
 
 @media (prefers-reduced-motion: reduce) { .splash { transition: none; } }
 @media print { .splash { display: none; } }
